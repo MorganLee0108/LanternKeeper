@@ -34,6 +34,8 @@ func _ready() -> void:
 		"--test-seg": await load("res://tests/robot.gd").new().segment(self, a)
 		"--test-opening": await load("res://tests/robot.gd").new().opening(self)
 		"--test-play": await load("res://tests/robot.gd").new().play(self, a)
+		"--test-fuzz": await load("res://tests/fuzz.gd").new().run(self, a)
+		"--test-release": await load("res://tests/release.gd").new().run(self, a)
 	print("DONE fails=", fails)
 	get_tree().quit(1 if fails else 0)
 
