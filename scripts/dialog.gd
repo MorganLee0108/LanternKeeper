@@ -9,6 +9,7 @@ var total := 0
 var open := false
 var opts: Array = []
 var oi := 0
+var pick := false      # 처음에 아무것도 고르지 않은 선택지 (키 안내를 함께 보인다)
 var narr := ""
 var narr_a := 0.0
 var card := []
@@ -45,20 +46,24 @@ func say(w: String, text: String) -> void:
 	open = false
 	G.eat()
 
-## cancel 이 0 이상이면 X로 그 번호를 고른다. 대사를 넘기던 X가 이어지지 않게 0.2초는 무시한다
-func choice(o: Array, cancel := -1) -> int:
+## cancel 이 0 이상이면 X로 그 번호를 고른다. 대사를 넘기던 X가 이어지지 않게 0.2초는 무시한다.
+## 대사 바로 뒤에 뜨면(lines 가 남아 있으면) Z도 0.25초 무시한다. first = -1 이면 아무것도 고르지 않은 채 시작해 방향키를 눌러야 결정된다
+func choice(o: Array, cancel := -1, first := 0) -> int:
 	opts = o
-	oi = 0
+	oi = first
+	pick = first < 0
 	open = lines.size() > 0
+	var lock := 0.25 if open else 0.0
 	shown = total
 	G.eat()
 	await get_tree().process_frame
 	var t := 0.0
 	while not G.bot:
 		t += get_process_delta_time()
-		if G.nav("up"): oi = posmod(oi - 1, o.size()); Snd.sfx("move")
+		if G.nav("up"): oi = posmod(maxi(oi, 0) - 1, o.size()); Snd.sfx("move")
 		elif G.nav("down"): oi = posmod(oi + 1, o.size()); Snd.sfx("move")
-		elif G.hit("ok"): break
+		elif G.hit("ok"):
+			if t >= lock and oi >= 0: break
 		elif cancel >= 0 and t > 0.2 and G.hit("back"):
 			oi = cancel
 			Snd.sfx("back")
@@ -71,7 +76,7 @@ func choice(o: Array, cancel := -1) -> int:
 	opts = []
 	open = false
 	G.eat()
-	return oi
+	return maxi(oi, 0)
 
 func narrate(ls: Array) -> void:
 	for l in ls:
@@ -143,9 +148,12 @@ func _draw() -> void:
 	if opts.size():
 		var w := 60.0
 		for o in opts: w = maxf(w, UI.width(o) + 34)
-		var h := opts.size() * 17 + 12
+		var kh := [["▲▼", "고르기"], ["Z", "결정"]]
+		if pick: w = maxf(w, UI.hint_w(kh) + 24)
+		var h := opts.size() * 17 + 12 + (17 if pick else 0)
 		var p := Vector2(468 - w, 194 - h)
 		UI.panel(self, Rect2(p, Vector2(w, h)))
 		for i in opts.size():
 			if i == oi: UI.cursor(self, Rect2(p.x + 5, p.y + 5 + i * 17, w - 10, 16))
 			UI.text(self, Vector2(p.x + 16, p.y + 8 + i * 17), opts[i])
+		if pick: UI.keyhint(self, Vector2(p.x + 12, p.y + h - 18), kh)

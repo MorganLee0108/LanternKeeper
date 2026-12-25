@@ -203,7 +203,7 @@ func festival() -> void:
 	await s("mujin", "해솔아. ...미안하구나.")
 	await s("haesol", "(왜 할아버지가 사과하시는 거지?)")
 	Snd.music("village")
-	obj("숲길을 지나 푸른숲으로 가자.")
+	obj("숲길 남쪽 푸른숲에서 숲의 대등불을 찾자.")
 	m.tip("등불(♨)을 조사하면 회복 · 저장 · 이동을 할 수 있다")
 
 func ev_road_deny(_e) -> void: await s("haesol", "더 가면 푸른숲이야. 지금은 등유부터 찾자.")
@@ -283,7 +283,7 @@ func ev_thief(_e) -> void:
 	await m.walk(d, p.position + Vector2(-190, 4), 260)
 	m.unspawn(d)
 	G.add_item("k_lamp", -1)
-	obj("푸른숲 어귀 남쪽의 너구리굴로 도둑을 쫓아가자.")
+	obj("푸른숲 어귀 남쪽의 너구리굴에서 도둑을 잡자.")
 
 func ev_den_boss(_e) -> void:
 	var d: Actor = a("duri")
@@ -317,7 +317,7 @@ func ev_den_boss(_e) -> void:
 	Snd.jingle("join")
 	await s("sys", "두리가 동료가 되었다!")
 	m.tip("두리의 '슬쩍'으로 적의 물건을 훔칠 수 있다")
-	obj("푸른숲 깊은 곳 북쪽의 숲 사당으로 가자.")
+	obj("푸른숲 깊은 곳 북쪽의 숲 사당에서 대등불을 찾자.")
 	m.autosave()
 
 func ev_boss_racoon(_e) -> void:
@@ -406,7 +406,7 @@ func ev_big_lantern1(_e) -> void:
 	await s("haesol", "(가면 너머의 목소리가... 이상하게 익숙했어.)")
 	Snd.music("shrine")
 	await m.chapter("제1장", "숲이 기억하는 것", "끝")
-	obj("푸른숲 깊은 곳의 동쪽 길로 나가 사막 마을 마른나루로 가자.")
+	obj("푸른숲 깊은 곳 동쪽의 마른나루에서 사막의 대등불을 알아보자.")
 	m.autosave()
 
 # ================================================================ 2장
@@ -439,7 +439,7 @@ func ev_yeonhwa_meet(_e) -> void:
 	Snd.jingle("join")
 	await s("sys", "연화가 동료가 되었다!")
 	await meet_morae()
-	obj("남쪽 모래언덕을 지나 모래 유적으로 가자.")
+	obj("남쪽 모래언덕 너머 모래 유적에서 대등불을 찾자.")
 	m.autosave()
 
 ## 유적으로 떠나기 전에 모래를 꼭 만나게 한다. 만난 뒤에는 원래 자리로 돌려보낸다 (말 걸 수 있는 칸은 그대로이므로)
@@ -512,7 +512,7 @@ func ev_nadim(_e) -> void:
 			await s("haesol", "(모래의 이름패가 뜨겁다. 한별의 것과 똑같이.)")
 			await s("haesol", "(등불이... 켜지면서, 데려간 거야?)")
 			if not f("gangmu_met"):      # 소식을 늦게 전한 경우 목표를 되돌리지 않는다
-				if not f("gangmu_met"): obj("흰고개를 넘어 눈마루로 가서 등불의 진실을 알아내자.")
+				if not f("gangmu_met"): obj("흰고개 너머 눈마루에서 등불의 진실을 알아내자.")
 				await m.chapter("제2장", "백 번째 우물", "끝")
 			Snd.music("dtown")
 			m.autosave()
@@ -601,7 +601,7 @@ func ev_big_lantern2(_e) -> void:
 	await s("voice", "...하나 더. 하나 더 왔구나...")
 	await s("haesol", "(가슴 언저리가 뜨겁다. 품 안의 이름패들이...?)")
 	await s("duri", "마을로 돌아가자. 왠지 으스스해.")
-	obj("마른나루로 돌아가 나딤과 모래에게 소식을 전하자.")
+	obj("마른나루의 나딤과 모래에게 소식을 전하자.")
 
 # ================================================================ 3장
 func ev_lake_deny(_e) -> void: await s("haesol", "호수 쪽을 어떤 무사가 지키고 있다. 마을 사람에게 먼저 물어보자.")
@@ -621,7 +621,7 @@ func ev_gangmu_meet(_e) -> void:
 	Snd.sfx("tele")
 	m.world.refresh()
 	await s("duri", "말 되게 짧네. 서쪽 천막... 아니, 동쪽 천막이 저 아저씨 집이래. 들어가 볼까?")
-	obj("호수 북쪽으로 가자. 동쪽 천막인 강무의 오두막도 살펴보자.")
+	obj("호수 북쪽 길로 가자. 눈마루 동쪽 강무의 오두막도 살펴보자.")
 ## 오두막 서랍에서 읽거나(e 있음), 읽지 않았으면 강무가 직접 건넨다(null)
 func ev_gangmu_letter(e) -> void:
 	await s("sys", ("서랍 속에 닳아 해진 편지가 있다." if e != null else "닳아 해진 편지를 받아 들었다.") + " 수백 번은 펼쳐 본 것 같다.")
@@ -696,7 +696,7 @@ func ev_duel(e) -> void:
 	Snd.jingle("join")
 	await s("sys", "강무가 동료가 되었다!")
 	m.tip("강무의 '내 뒤로'는 적의 공격을 대신 맞는다")
-	obj("얼음 동굴을 지나 설원의 대등불로 가자.")
+	obj("호수 북쪽 얼음 동굴 깊은 곳에서 설원의 대등불을 찾자.")
 	m.resume_music()
 	m.autosave()
 
@@ -753,7 +753,7 @@ func ev_big_lantern3(_e) -> void:
 	await s("haesol", "...무진 할아버지.")
 	Snd.music("icecave")
 	await m.chapter("제3장", "잊어도, 지켜라", "끝")
-	obj("등불 이동으로 여울마을에 돌아가 무진에게 진실을 묻자.")
+	obj("여울마을의 무진에게 진실을 묻자. 등불 이동으로 갈 수 있다.")
 	m.tip("등불을 조사하면 밝힌 등불 사이를 이동할 수 있다")
 	m.autosave()
 
@@ -808,7 +808,7 @@ func truth() -> void:
 	await s("gangmu", "화산으로 가는 눈길을 터놓겠다. 눈마루의 동쪽이다.")
 	setf("truth")
 	Snd.music("village")
-	obj("눈마루 동쪽 길로 나가 불가마 산으로 가자.")
+	obj("눈마루 동쪽 불가마 산에서 마지막 대등불을 찾자.")
 	m.autosave()
 
 # ================================================================ 4장
@@ -833,7 +833,7 @@ func ev_vsmith(_e) -> void:
 		var gifts := {"duri": "cl6", "yeonhwa": "st6", "gangmu": "sp4"}
 		await s("vsmith", "원석은 한 번밖에 못 벼려. 누구 무기를 만들어 줄까?")
 		var ids := ["duri", "yeonhwa", "gangmu"]
-		var c: int = await m.choice(["두리의 방망이", "연화의 붓", "강무의 창"])
+		var c: int = await m.dialog.choice(["두리의 방망이", "연화의 붓", "강무의 창"], -1, -1)      # 되돌릴 수 없으니 방향키로 직접 골라야 한다
 		await give(gifts[ids[c]])
 		await m.quest_done("ore")
 	elif f("q_ore"): await s("vsmith", "불꽃 원석은 용암굴 구석구석에 있어. (%d/3)" % G.items.get("k_ore", 0))
@@ -845,7 +845,7 @@ func ev_redsam_boss(_e) -> void:
 	m.world.refresh()
 	Snd.music("lava")
 	await s("gangmu", "...쉬어라. 오래도 지켰다.")
-	obj("분화구 제단으로 올라가자.")
+	obj("용암굴 위 분화구 제단에서 마지막 대등불을 살피자.")
 func ev_big_lantern4(_e) -> void: await s("haesol", "불이 완전히 꺼져 있다. 재 속에서 식은 나무패 조각이 만져진다.")
 
 func ev_mask_boss(_e) -> void:
@@ -904,7 +904,7 @@ func ev_mask_boss(_e) -> void:
 	await s("haesol", "아니. 닮았지만... 전부 낡았어. 마치 오래전에 잊힌 것처럼.")
 	await s("yeonhwa", "길잡이등은 아직 타고 있어. 작은 등불끼리는 이어져 있나 봐. 이 빛을 따라가면 마을에도 다녀올 수 있겠어.")
 	await s("gangmu", "...사람이 있다. 바람개비 소리가 들린다.")
-	obj("잊힌 마을을 둘러보자. 낯익은 집이 있다.")
+	obj("잊힌 마을의 낯익은 집을 살펴보자.")
 	m.autosave()
 
 # ================================================================ 5장
@@ -977,7 +977,7 @@ func ev_eunseo(_e) -> void:
 		await s("eunseo", "아, 자장가... 뒷소절이 생각나질 않네. 마을 어딘가에 두고 온 대나무 피리가 있으면 떠오를 텐데.")
 		await m.quest("lullaby")
 		await s("sys", "모은 이름패: %d / 12. (10개 이상, 그리고 '첫 번째 이름'이 있으면 탑의 꼭대기에서 무언가 달라질지도 모른다.)" % G.tags.size())
-		obj("이름패를 모으고, 북쪽 망각의 탑으로 가자.")
+		obj("이름패를 모으고, 잊힌 마을 북쪽 망각의 탑을 오르자.")
 		m.autosave()
 	elif G.has_item("k_flute") and not f("q_lullaby_done"):
 		G.add_item("k_flute", -1)

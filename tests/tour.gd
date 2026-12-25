@@ -987,3 +987,136 @@ func read_all() -> void:
 			for e in main.world.ents:
 				if e.on and e.d.t == "look" and (e.d.ev.begins_with("look_") or e.d.ev in ["shut_door", "ask_hint"]): await main.interact(e)
 	print("PROBE read ok")
+
+# ---------------------------------------------------------------- i-menu (U1 U3 U6 U7 U10 U11 U12 U15 U16 U18)
+func i_menu_mash(times: int, gap := 0.09) -> void:
+	for k in times: await key("ok", gap - 0.06)
+
+func i_menu_check(tag: String, ok: bool) -> void:
+	print(("ok   " if ok else "FAIL ") + tag)
+	if not ok: t.fails += 1
+
+func i_menu() -> void:
+	rich()
+	# U16: 기술 여섯 번째에서 나와 장비 탭으로 (오류는 run.ps1 의 SCRIPT ERRORS 로 센다)
+	await sec(0.3); await key("menu", 0.4); await key("down"); await key("down"); await key("ok")
+	for k in 5: await key("down", 0.05)
+	await key("back"); await key("up", 0.4)
+	# U10: 해솔의 무기 후보. 맨 위가 가장 좋은 것
+	G.items = {"sw2": 1, "rice": 3, "sw5": 1, "sw1": 1, "sw4": 1, "ac_luck": 1, "ac_veil": 1, "k_tag": 1, "ar3": 2, "ar2": 1}
+	var before := G.items.keys()
+	var ms = menu_node()
+	await key("ok"); await key("ok"); await snap("equip_best_first")
+	i_menu_check("U10 best weapon on top " + str(ms.list), ms.list[0] == "sw5" and ms.j == 0)
+	await key("back"); G.party[0].eq[2] = "ac_mind"
+	await key("down"); await key("down"); await key("ok"); await snap("U12_acc"); await key("down"); await snap("U12_acc2"); await key("down"); await snap("U12_acc_off")
+	i_menu_check("U12 take-off is last", ms.list[-1] == "")
+	await key("back"); await key("back")
+	await key("down"); await key("down"); await key("ok"); await snap("items")
+	i_menu_check("saved order untouched", G.items.keys() == before)
+	# U1
+	for k in 12: await key("right", 0.03)
+	G.flags.erase("depart"); await snap("U1_menu_before"); G.setf("depart"); await snap("U1_menu_after")
+	await key("back")
+	# U18
+	G.items["k_ore"] = 2; G.items["k_herb"] = 1; G.flags.erase("q_herb_done")
+	await key("down"); await key("down"); await key("ok"); await snap("U18_quests"); await key("back"); await key("back", 0.5)
+	main.busy = 1
+	for on in [0, 1]:
+		G.flags.erase("depart")
+		if on: G.setf("depart")
+		main.hud.show_get(DB.ITEMS.k_tag.icon, DB.ITEMS.k_tag.name, DB.call("item_desc", "k_tag") if DB.has_method("item_desc") else DB.ITEMS.k_tag.desc); await sec(0.4); await snap("U1_box%d" % on)
+	main.hud.get_box = []
+	main.busy = 0
+	await i_menu_shop()
+	await i_menu_choice()
+	await i_menu_travel()
+
+func i_menu_shop() -> void:
+	rich()
+	G.items = {"sw6": 1, "sw2": 1, "ac_luck": 2, "rice": 12, "ar2": 2, "tea": 99, "k_tag": 1}
+	main.shop("yeoul"); await sec(0.5); await key("right")
+	var sh = main.ui_layer.get_children().filter(func(c): return c is ShopScreen)[0]
+	await snap("U11_sell"); print("sell list ", sh.list)
+	i_menu_check("U11 same order as bag", sh.list == ["rice", "tea", "sw2", "sw6", "ar2", "ac_luck"])
+	for k in 20:
+		if sh.list[sh.i] == "ac_luck": break
+		await key("down", 0.05)
+	var g0 := G.gold
+	await i_menu_mash(20)
+	i_menu_check("U7 mash does not sell", G.gold == g0 and G.items.get("ac_luck", 0) == 2)
+	for k in 3:
+		if not sh.picking and main.dialog.opts.is_empty(): break
+		await key("back")
+	await key("ok"); await key("right"); await key("ok"); await snap("U7_ask")
+	await key("back"); i_menu_check("U7 X keeps it", G.gold == g0 and main.dialog.opts.is_empty())
+	await key("ok"); await key("right"); await key("ok"); await key("down"); await snap("U7_ask_sell"); await key("ok"); await snap("U7_sold")
+	i_menu_check("U7 deliberate sale works", G.gold == g0 + 1000 and not G.items.has("ac_luck"))
+	for k in 20:
+		if sh.list[sh.i] == "sw6": break
+		await key("down", 0.05)
+	g0 = G.gold
+	await pad(JOY_BUTTON_A); await pad(JOY_BUTTON_A); await sec(0.2); await snap("U7_pad"); await pad(JOY_BUTTON_DPAD_DOWN); await pad(JOY_BUTTON_A); await sec(0.2)
+	i_menu_check("U7 pad sale", G.gold == g0 + 500)
+	for k in 20:
+		if sh.list[sh.i] == "rice": break
+		await key("down", 0.05)
+	g0 = G.gold; await key("ok"); await key("ok"); i_menu_check("ordinary sale needs no question", G.gold == g0 + 10)
+	await key("back", 0.5)
+	i_menu_check("shop closed", main.busy == 0)
+
+func i_menu_choice() -> void:
+	main.busy = 1
+	var got := [-9, 0]
+	var ask := func(fast: bool):
+		if fast: main.dialog.lines = []
+		else: await main.say("yeonhwa", "산꿀을 줄까?")
+		got[1] = Time.get_ticks_msec()
+		got[0] = await main.choice(["준다", "아깝다"], 1)
+		got[1] = Time.get_ticks_msec() - got[1]
+	ask.call(false)
+	for k in 14:
+		if got[0] != -9: break
+		await key("ok", 0.0)
+	print("choice after talk: ", got); i_menu_check("U6 after talk waits 0.25s", got[0] == 0 and got[1] >= 250)
+	got[0] = -9; ask.call(true); await key("ok", 0.05)
+	print("menu choice: ", got); i_menu_check("U6 lamp style menu not slowed", got[0] == 0 and got[1] < 200)
+	main.busy = 0
+	# 화로의 무기: 실제 이벤트를 연타로
+	field("foot", "1", ["haesol", "duri", "yeonhwa", "gangmu"], 20)
+	G.items = {"k_ore": 3}; G.setf("q_ore")
+	main.run_event("vsmith")
+	for k in 60:
+		await key("ok", 0.0)
+		if main.dialog.opts.size(): break
+	await i_menu_mash(12)
+	await snap("U6_forge")
+	i_menu_check("U6 forge survives mash", main.dialog.opts.size() == 3 and not (G.has_item("cl6") or G.has_item("st6") or G.has_item("sp4")))
+	if main.dialog.opts.size():
+		await pad(JOY_BUTTON_DPAD_UP); await snap("U6_forge_up")
+		await pad(JOY_BUTTON_A); await sec(0.3)
+		i_menu_check("U6 forge: up picks last (spear)", G.has_item("sp4"))
+	for k in 20: await key("ok", 0.05)
+	await sec(0.5)
+
+func i_menu_travel() -> void:
+	field("yeoul", "1", ["haesol", "duri", "yeonhwa", "gangmu"], 20)
+	for x in Guide.steps():
+		if x[0] == "redsam_dead": break
+		G.setf(x[0])
+	G.lamps = ["yeoul", "forest1", "forest2", "dtown", "dunes", "stown", "foot", "lava2"]
+	main.busy = 0
+	main.open_screen(TravelScreen.new()); await sec(0.4); await snap("U15_travel"); await key("back", 0.4)
+	var gs = load("res://scripts/guide.gd")
+	i_menu_check("U15 nearest lamp is lava2", gs.get_script_method_list().any(func(x): return x.name == "goal_lamp") and gs.call("goal_lamp") == "lava2")
+	G.lamps.erase("lava2"); G.map_id = "foot"
+	main.open_screen(TravelScreen.new()); await sec(0.4); await snap("U15_travel_here"); await key("back", 0.4)
+
+## U3: 단계별 저장의 위치마다 목표 글. 화면 폭도 본다
+func i_menu_obj() -> void:
+	audit()
+	for k in DB.ITEMS:
+		if DB.ITEMS[k].type == "acc": i_menu_check("U12 lines " + k, UI.wrap(DB.item_desc(k), 170, UI.small()).size() <= 2 and UI.wrap("지금: " + DB.item_desc(k), 170, UI.small()).size() <= 2)
+	for q in [["forest1", "숲길 남쪽 푸른숲에서 숲의 대등불을 찾자."], ["dtown", "푸른숲 깊은 곳 동쪽의 마른나루에서 사막의 대등불을 알아보자."], ["ruins2", "남쪽 모래언덕 너머 모래 유적에서 대등불을 찾자."], ["lake", "호수 북쪽 길로 가자. 눈마루 동쪽 강무의 오두막도 살펴보자."], ["lava1", "눈마루 동쪽 불가마 산에서 마지막 대등불을 찾자."]]:
+		field(q[0], "1", ["haesol", "duri"], 9)
+		main.set_objective(q[1]); await sec(3.0); await snap("obj_" + q[0])

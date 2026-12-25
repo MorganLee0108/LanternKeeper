@@ -4,10 +4,12 @@ extends Node2D
 
 var list: Array = []
 var i := 0
+var goal := ""      # 다음 이야기에 가장 가까운 등불
 
 func run(_m) -> Variant:
 	list = Maps.LAMP_ORDER.filter(func(x): return x in G.lamps)
 	i = maxi(0, list.find(G.map_id))
+	goal = Guide.goal_lamp()
 	while true:
 		await get_tree().process_frame
 		if G.nav("up"): i = posmod(i - 1, list.size()); Snd.sfx("move")
@@ -31,7 +33,8 @@ func _draw() -> void:
 	for k in range(top, mini(list.size(), top + 11)):
 		var y := 46 + (k - top) * 17
 		if k == i: UI.cursor(self, Rect2(146, y - 2, 188, 17))
-		UI.text(self, Vector2(160, y), Maps.NAMES[list[k]])
+		UI.text(self, Vector2(164, y), Maps.NAMES[list[k]])
+		if list[k] == goal: Guide.paint(self, Vector2(155, y + 13), "!", Guide.MAIN, false)
 		if list[k] == G.map_id: UI.text(self, Vector2(160, y + 1), "현재 위치", UI.DIM, 2, 166, UI.small())
 	var kh := [["Z", "이동"], ["X", "취소"]]
 	UI.keyhint(self, Vector2(roundf(240 - UI.hint_w(kh) / 2), 240), kh)

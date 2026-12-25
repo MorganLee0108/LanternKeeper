@@ -253,7 +253,7 @@ const ITEMS := {
 	# 중요한 물건
 	"k_oil": {"name": "등유 항아리", "type": "key", "icon": "Items/Object/Pot", "desc": "등불제에 쓸 기름."},
 	"k_lamp": {"name": "길잡이등", "type": "key", "icon": "Ui/Skill_Icon/Spell/OrbFire", "desc": "꺼지지 않는 작은 등불. 안개를 헤친다."},
-	"k_tag": {"name": "한별의 이름패", "type": "key", "icon": "Items/Object/Paper", "desc": "'한별'이라 새겨진 나무패. 세상에서 유일하게 남은 증거."},
+	"k_tag": {"name": "한별의 이름패", "type": "key", "icon": "Items/Object/Paper", "desc": "'한별'이라 새겨진 나무패. 하루만 바꿔 갖기로 했다.", "after": ["depart", "한별의 이름패. 한별이 있었다는, 세상에 하나 남은 증거."]},
 	"k_herb": {"name": "달맞이 약초", "type": "key", "icon": "Items/Resource/Plant", "desc": "약초 할멈이 찾는 풀."},
 	"k_bag": {"name": "상인의 짐꾸러미", "type": "key", "icon": "Items/Object/Bag", "desc": "자밀이 모래언덕에서 잃어버린 짐."},
 	"k_soup": {"name": "뜨끈한 국수", "type": "key", "icon": "Items/Food/Noodle", "desc": "식기 전에 전해야 한다."},
@@ -261,6 +261,22 @@ const ITEMS := {
 	"k_flute": {"name": "대나무 피리", "type": "key", "icon": "Items/Object/PanFlute", "desc": "자장가의 가락이 새겨져 있다."},
 	"k_rkey": {"name": "유적 열쇠", "type": "key", "icon": "Items/Treasure/GoldKey", "desc": "모래 유적 깊은 곳의 문을 연다."},
 }
+
+## 물건 설명. after 가 있으면 그 플래그가 켜진 뒤 설명이 바뀐다 (획득창과 메뉴가 함께 쓴다)
+func item_desc(id: String) -> String:
+	var it: Dictionary = ITEMS[id]
+	return it.after[1] if it.has("after") and G.f(it.after[0]) else it.desc
+
+## 보여 줄 때의 순서: 종류별로 ITEMS 에 적힌 순서(약한 것부터). best 이면 거꾸로. 받은 배열은 바꾸지 않는다
+func sort_items(ids: Array, best := false) -> Array:
+	var kind := ["use", "weapon", "armor", "acc", "key"]
+	var pos := ITEMS.keys()
+	var out := ids.duplicate()
+	out.sort_custom(func(a, b):
+		var x := kind.find(ITEMS[a].type) * 1000 + pos.find(a)
+		var y := kind.find(ITEMS[b].type) * 1000 + pos.find(b)
+		return x > y if best else x < y)
+	return out
 
 # ---------------------------------------------------------------- 적
 # 배수: hp atk mag def res spd ; spr = Actor/Monster/<dir>/<file>

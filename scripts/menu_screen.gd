@@ -72,12 +72,7 @@ func _refresh() -> void:
 	match tab:
 		2: list = G.party[hi].skills
 		3:
-			list = G.items.keys()
-			var ord := {"use": 0, "weapon": 1, "armor": 2, "acc": 3, "key": 4}
-			list.sort_custom(func(a, b):
-				var x: int = ord[DB.ITEMS[a].type]
-				var y: int = ord[DB.ITEMS[b].type]
-				return x < y if x != y else a < b)
+			list = DB.sort_items(G.items.keys())
 		4: list = DB.TAGS.keys()
 		5: list = DB.QUESTS.keys().filter(func(k): return G.f(DB.QUESTS[k][3]))
 		8: list = Tutorial.help_list()
@@ -94,7 +89,7 @@ func _equip() -> void:
 		if G.nav("up"): i = posmod(i - 1, 3); Snd.sfx("move")
 		elif G.nav("down"): i = posmod(i + 1, 3); Snd.sfx("move")
 		elif G.hit("ok"):
-			list = G.items.keys().filter(func(k): return DB.ITEMS[k].type in ["weapon", "armor", "acc"] and G.slot_of(k) == i and G.can_equip(h, k))
+			list = DB.sort_items(G.items.keys().filter(func(k): return DB.ITEMS[k].type in ["weapon", "armor", "acc"] and G.slot_of(k) == i and G.can_equip(h, k)), true)      # 좋은 것이 맨 위
 			if i == 2 and h.eq[2] != "": list.append("")
 			if list.is_empty():
 				Snd.sfx("deny")
@@ -345,10 +340,12 @@ func _d_equip() -> void:
 				T(130, y, DB.ITEMS[list[k]].name)
 				R(220, y + 1, 54, "x%d" % G.items.get(list[k], 0), UI.DIM, UI.small())
 		if list[j] != "":
-			var ls := UI.wrap(DB.ITEMS[list[j]].desc, 170, UI.small())
+			var ls := UI.wrap(DB.item_desc(list[j]), 170, UI.small())
 			for k in ls.size(): T(292, 186 + k * 13, ls[k], UI.DIM.lightened(0.3), UI.small())
-	else:
-		if h.eq[i] != "" and depth == 1: T(112, 188, DB.ITEMS[h.eq[i]].desc, UI.DIM.lightened(0.3))
+		if i == 2 and h.eq[2] != "":      # 장신구는 숫자로 안 보이는 효과가 있어 지금 낀 것의 설명도 함께 보인다
+			var cs := UI.wrap("지금: " + DB.item_desc(h.eq[2]), 170, UI.small())
+			for k in cs.size(): T(292, 217 + k * 13, cs[k], UI.GOLD, UI.small())
+	elif depth == 1 and h.eq[i] != "": T(112, 188, DB.item_desc(h.eq[i]), UI.DIM.lightened(0.3))
 
 func _d_skill() -> void:
 	var h: Dictionary = G.party[hi]
@@ -388,7 +385,7 @@ func _d_item() -> void:
 		T(x + 27, y + 1, it.name, UI.GOLD if it.type == "key" else UI.INK)
 		R(x + 110, y + 2, 60, "x%d" % G.items[list[k]], UI.DIM, UI.small())
 	draw_rect(Rect2(104, 226, 360, 1), UI.LINE_D)
-	if depth >= 1: T(110, 231, DB.ITEMS[list[i]].desc)
+	if depth >= 1: T(110, 231, DB.item_desc(list[i]))
 
 func _d_tag() -> void:
 	for k in list.size():
@@ -431,6 +428,8 @@ func _d_quest() -> void:
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 360, 15))
 		T(112, y, "✓" if dn else "·", UI.GREEN if dn else UI.GOLD)
 		T(126, y, q[0], UI.DIM if dn else UI.INK)
+		var cn := Guide.quest_count(list[k])
+		if cn != "": T(132 + UI.width(q[0]), y + 1, cn, UI.GOLD, UI.small())
 		R(260, y + 1, 196, q[1], UI.DIM, UI.small())
 	if depth >= 1:
 		draw_rect(Rect2(104, 180, 360, 1), UI.LINE_D)

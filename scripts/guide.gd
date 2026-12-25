@@ -56,6 +56,12 @@ static func quest_goal(id: String) -> Array:
 		"lullaby": return [["foghome", "e"]] if G.f("got_flute") else [["fogtown", "O"]]
 	return []
 
+## 여러 개를 모으는 의뢰의 지금 개수 "2/3". 모으는 의뢰가 아니거나 끝났으면 ""
+static func quest_count(id: String) -> String:
+	var n: Array = {"herb": ["k_herb", 3], "ore": ["k_ore", 3]}.get(id, [])
+	if n.is_empty() or G.f(DB.QUESTS[id][5]): return ""
+	return "%d/%d" % [mini(G.items.get(n[0], 0), n[1]), n[1]]
+
 ## 지금 말을 걸면 의뢰를 주는 사람 [맵, 글자]
 const GIVERS := {"herb": ["yeoul", "G", "depart"], "honey": ["den", "B", "racoon_dead"], "bag": ["dtown", "s", ""], "hunt1": ["dtown", "h", ""], "soup": ["stown", "o", ""], "hunt2": ["stown", "h", ""], "ore": ["foot", "k", ""]}
 
@@ -94,11 +100,8 @@ static func route(from: String, to: String) -> Array:
 			q.append([x[1], first, c[2] + 1])
 	return ["", 999]
 
-## 현재 맵에서 가리킬 글자와 안내말
-static func hop(to: String) -> Array:
-	var here := G.map_id
-	var r := route(here, to)
-	if r[1] <= 2: return [r[0], Maps.NAMES[_exit_to(here, r[0])]]
+## to 에 가장 가까운 밝힌 등불 [맵, 거리]. here 는 뺀다
+static func near_lamp(to: String, here := "") -> Array:
 	var best := 999
 	var via := ""
 	for l in G.lamps:
@@ -107,7 +110,24 @@ static func hop(to: String) -> Array:
 		if d < best:
 			best = d
 			via = l
-	if best + 1 < r[1]:
+	return [via, best]
+
+## 등불 이동 목록에서 '!'를 붙일 등불: 다음 이야기에 가장 가까운 곳. 지금 있는 곳이 같거나 더 가까우면 지금 있는 곳
+static func goal_lamp() -> String:
+	var g := main_goal()
+	if g.is_empty() or not G.settings.guide: return ""
+	var v := near_lamp(g[0], G.map_id)
+	var d: int = route(G.map_id, g[0])[1]
+	return G.map_id if d < 999 and d <= v[1] else v[0]
+
+## 현재 맵에서 가리킬 글자와 안내말
+static func hop(to: String) -> Array:
+	var here := G.map_id
+	var r := route(here, to)
+	if r[1] <= 2: return [r[0], Maps.NAMES[_exit_to(here, r[0])]]
+	var nl := near_lamp(to, here)
+	var via: String = nl[0]
+	if nl[1] + 1 < r[1]:
 		var z := "Z" if Maps.DATA[here].ents.has("Z") else ""
 		if z != "": return [z, "등불 이동: " + Maps.NAMES[via]]
 		# 등불이 없는 곳이면 가장 가까운 등불 쪽으로
@@ -203,7 +223,7 @@ func _draw() -> void:
 
 func _bubble(q: Vector2, m: Dictionary, tail := true) -> void: paint(self, q, m.sym, m.col, tail)
 
-func paint(ci: CanvasItem, q: Vector2, sym: String, col: Color, tail := true) -> void:
+static func paint(ci: CanvasItem, q: Vector2, sym: String, col: Color, tail := true) -> void:
 	var dark := Color("1a1420")
 	ci.draw_rect(Rect2(q + Vector2(-6, -13), Vector2(12, 13)), dark)
 	ci.draw_rect(Rect2(q + Vector2(-5, -12), Vector2(10, 11)), col)
