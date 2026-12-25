@@ -125,6 +125,93 @@ func maps() -> void:
 		print("map ok-check ", id, " ", w.b.w, "x", w.b.h, " ents ", w.ents.size())
 	lava_solver("1")
 	lava_solver("2")
+	bypass()
+	stages()
+	story_order()
+
+## 이벤트 줄(trig)을 벽으로 보고 닿는 칸
+func reach_no_events(w: World, start: Vector2i) -> Dictionary:
+	var hold := []
+	for c in w.zone: if w.zone[c].d.t == "trig" and not w.by_cell.has(c): hold.append(c)
+	for c in hold: w.by_cell[c] = w.zone[c]
+	var r := reach(w, start)
+	for c in hold: w.by_cell.erase(c)
+	return r
+
+## 퍼즐 문을 모두 연 상태에서, 이벤트를 밟지 않고 우두머리·대등불·다른 출구에 닿으면 안 된다
+func bypass() -> void:
+	for id in Maps.DATA:
+		if not Maps.DATA[id].get("ents", {}).values().any(func(x): return x.t == "trig") or not Maps.DATA[id].ents.has("1"): continue
+		G.flags = {}
+		for f in ["shrine_open", "ruins_open", "ruins_door", "tower_open"]: G.setf(f)
+		main.load_map(id)
+		var w: World = main.world
+		w.spawn_at("1")
+		var r := reach_no_events(w, w.cell_of(w.player.position))
+		for e in w.ents:
+			var past: bool = e.d.t in ["boss", "flame"] or (e.d.t == "exit" and e.k != "1") or (e.d.t == "npc" and e.d.ev == "")
+			if past and e.on and touch(w, e, r): bad("%s: %s (%s) reachable without its event" % [id, e.uid, e.d.t])
+
+## 가운데로 걸어가 서는 이벤트: 선 자리가 물건에 끼지 않고, 가는 길에 막힌 것이 없어야 한다
+func stages() -> void:
+	for id in Maps.DATA:
+		if not Maps.DATA[id].get("ents", {}).values().any(func(x): return x.get("mid", false)): continue
+		G.flags = {}
+		main.load_map(id)
+		var w: World = main.world
+		for e in w.ents:
+			if not e.d.get("mid", false): continue
+			for c in e.cells:
+				if w.blocked(c): continue
+				var goal := w.stage_pos(e, c)
+				var p := w.feet(c)
+				while p != goal and w.free_at(p): p = p.move_toward(goal, 2)
+				if not w.free_at(p): bad("%s: event %s from %s stands in something at %s" % [id, e.uid, c, p])
+
+## 이야기 단계마다 온 세상을 걸어 보고, 지금 할 일을 하지 않은 채 다음 필수 사건들에 닿으면 안 된다
+const DOOR_FLAGS := ["shrine_open", "ruins_open", "ruins_door", "tower_open"]
+const SELF_GATED := ["nadim_after"]      # 늘 같은 자리에 있고, 대사가 스스로 앞 단계를 확인하는 사람
+func story_order() -> void:
+	G.new_game()
+	var steps := Guide.steps()
+	var ws := {}
+	for id in Maps.DATA:
+		if id in ["dream", "flame"]: continue      # 걸어서 드나들지 않는 곳
+		main.load_map(id)
+		ws[id] = main.world
+		main.world.visible = false
+		main.world.process_mode = Node.PROCESS_MODE_DISABLED
+		main.world = null
+	for i in steps.size():
+		G.flags = {}
+		for k in i: G.setf(steps[k][0])
+		for f in DOOR_FLAGS: G.setf(f)
+		if G.f("duri_in"): G.setf("racoon_dead")
+		if G.f("mask_dead"): G.setf("nightfall")
+		for w in ws.values(): w.refresh()
+		var q := [["yeoul", "H"]]
+		if G.f("nightfall"): q.append(["fogtown", "2"])
+		var seen := {}
+		while q.size():
+			var a: Array = q.pop_front()
+			if seen.has(a): continue
+			seen[a] = true
+			var w: World = ws[a[0]]
+			G.map_id = a[0]
+			if a[0] == "lava1":      # 구슬 문은 전용 풀이기가 검사하므로 열린 것으로 본다
+				for e in w.ents: if e.d.t == "gate": for c in e.cells: w.by_cell.erase(c)
+			w.spawn_at(a[1])
+			var r := reach_no_events(w, w.cell_of(w.player.position))
+			for j in range(i + 1, steps.size()):
+				if steps[j][1] != a[0] or steps[j][0] in SELF_GATED: continue
+				for e in w.ents:
+					if e.k == steps[j][2] and e.on and not (steps[j][1] == steps[i][1] and steps[j][2] == steps[i][2]) and not steps.slice(0, i + 1).any(func(x): return x[1] == steps[j][1] and x[2] == steps[j][2]) and touch(w, e, r):
+						bad("story order: %s reachable at %s:%s before %s" % [steps[j][0], a[0], e.k, steps[i][0]])
+						break
+			for e in w.ents:
+				if e.d.t == "exit" and e.on and G.cond(e.d.get("cond", "")) and touch(w, e, r) and ws.has(e.d.to): q.append([e.d.to, e.d.at])
+	for w in ws.values(): w.free()
+	print("story order ok-check ", steps.size(), " steps")
 
 ## 용암굴 레버 퍼즐: (칸, 스위치) 상태공간 탐색으로 실제 풀이 가능성을 확인
 func lava_solver(st: String) -> void:
