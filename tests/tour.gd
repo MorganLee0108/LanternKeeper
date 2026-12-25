@@ -1359,3 +1359,25 @@ func lead_ends(which: String) -> void:
 func lead_truth() -> void: await lead_ends("truth")
 func lead_normal() -> void: await lead_ends("normal")
 func lead_true() -> void: await lead_ends("true")
+
+## 팔기 연타: 고른 종류만 팔리고, 되살 수 없는 장비는 남아야 한다
+func lead_shop() -> void:
+	await field("yeoul", "", ["haesol", "gangmu"], 20)
+	G.settings.tut = false
+	for own in [true, false]:
+		G.items = {"rice": 2, "tea": 3} if own else {"sp1": 1}
+		var sh := ShopScreen.new()
+		sh.shop_id = DB.SHOPS.keys()[0]
+		sh.sell = true
+		main.open_screen(sh)
+		await sec(0.6)
+		for k in 24: await key("ok", 0.08)
+		print("SHOP ", G.items, " rare ", DB.ITEMS.keys().filter(func(k): return DB.ITEMS[k].type != "key" and ShopScreen.rare(k)) if own else "")
+		await snap("shop")
+		if own:
+			await sec(0.7)
+			await key("ok", 0.1)
+			print("SHOP after a pause, choosing again works: ", sh.picking)
+		await key("back", 0.4)
+		await key("back", 0.4)
+		await key("back", 0.4)

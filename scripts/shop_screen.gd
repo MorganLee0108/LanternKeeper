@@ -9,6 +9,7 @@ var i := 0
 var n := 1
 var picking := false
 var msg := ""
+var quiet := 0         # 한 종류를 다 판 뒤, 연타를 멈출 때까지 다음 물건을 고르지 않는다 (이 시각까지)
 var asking := false    # 다시 못 살 물건을 정말 팔지 묻는 중
 
 func _refresh() -> void:
@@ -22,7 +23,9 @@ func price(id: String) -> int:
 	return maxi(1, (p if p > 0 else 1000) / 2) if sell else p
 
 ## 어느 상점에서도 팔지 않아 되살 수 없는 물건
-static func rare(id: String) -> bool: return DB.ITEMS[id].get("price", 0) == 0
+static func rare(id: String) -> bool:
+	if DB.ITEMS[id].get("price", 0) == 0: return true
+	return DB.ITEMS[id].type in ["weapon", "armor", "acc"] and not DB.SHOPS.values().any(func(l): return id in l)
 
 func run(m) -> Variant:
 	_refresh()
@@ -49,6 +52,7 @@ func run(m) -> Variant:
 				if sell:
 					G.gold += price(id) * n
 					G.add_item(id, -n)
+					if G.items.get(id, 0) <= 0: quiet = Time.get_ticks_msec() + 500
 				else:
 					G.gold -= price(id) * n
 					G.add_item(id, n)
@@ -71,7 +75,8 @@ func run(m) -> Variant:
 		if G.nav("up"): i = posmod(i - 1, list.size()); Snd.sfx("move"); msg = ""
 		elif G.nav("down"): i = posmod(i + 1, list.size()); Snd.sfx("move"); msg = ""
 		elif G.hit("ok"):
-			if not sell and G.gold < price(list[i]):
+			if Time.get_ticks_msec() < quiet: quiet = Time.get_ticks_msec() + 500
+			elif not sell and G.gold < price(list[i]):
 				Snd.sfx("deny")
 				msg = "금화가 부족하다"
 			elif not sell and G.items.get(list[i], 0) >= 99: Snd.sfx("deny"); msg = "더 가질 수 없다"

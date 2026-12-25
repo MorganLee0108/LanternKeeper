@@ -181,5 +181,5 @@ func _draw() -> void:
 				if k == si: UI.cursor(self, Rect2(116, y - 2, 248, 16))
 				UI.text(self, Vector2(128, y), MenuScreen.SET[k][1])
 				UI.text(self, Vector2(220, y), MenuScreen.set_label(MenuScreen.SET[k][0]), UI.GOLD)
-	UI.text(self, Vector2(6, 256), "v1.3.1", Color(1, 1, 1, 0.35), 0, 0, UI.small())
+	UI.text(self, Vector2(6, 256), "v1.4.0", Color(1, 1, 1, 0.35), 0, 0, UI.small())
 	UI.text(self, Vector2(0, 256), UI.keys("Z 결정   X 취소"), Color(1, 1, 1, 0.45), 2, 474, UI.small())
