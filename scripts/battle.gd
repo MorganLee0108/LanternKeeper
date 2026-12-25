@@ -67,6 +67,8 @@ func setup(m, troop: Array, opt := {}) -> void:
 	if not fast: _make_bg(opt.get("bg", "forest"))
 
 func _add_enemy(id: String, mul: Array) -> Dictionary:
+	# 마지막 두 보스는 길고 거센 싸움이라 '어려움' 보정을 낮춘다
+	if G.settings.diff == 2 and id in ["b_mumyeong", "b_flame"]: mul = [1.08, 1.14] if id == "b_flame" else [1.15, 1.23]
 	var e: Dictionary = DB.ENEMIES[id]
 	var s: Array = DB.enemy_stats(id)
 	var hp := roundi(s[0] * mul[0])
