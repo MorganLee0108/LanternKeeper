@@ -15,6 +15,10 @@ var narr_a := 0.0
 var card := []
 var blip := 0
 
+## 인물의 표정 {이름: 표정}. 장면에서 mood() 로 바꾸고, 이벤트가 끝나 조작이 돌아오면 저절로 평소 얼굴이 된다
+var moods := {}
+func mood(w: String, m := "") -> void: moods[w] = m
+
 func speed() -> float: return [28.0, 48.0, 400.0][G.settings.text]
 
 func say(w: String, text: String) -> void:
@@ -105,6 +109,7 @@ func show_card(top: String, mid: String, bot := "") -> void:
 	card = []
 
 func _process(dt: float) -> void:
+	if moods.size() and get_tree().current_scene and get_tree().current_scene.busy == 0: moods.clear()
 	if open and shown < total:
 		shown = minf(total, shown + dt * speed())
 		if int(shown) / 3 > blip:
@@ -126,7 +131,7 @@ func _draw() -> void:
 		var r := Rect2(8, 200, 464, 64)
 		UI.panel(self, r)
 		var x := 24.0
-		var face := DB.face_of(who)
+		var face := DB.face_of(who, moods.get(who, ""))
 		if face:
 			draw_rect(Rect2(17, 210, 44, 44), Color("0c0a14"))
 			draw_rect(Rect2(18, 211, 42, 42), Color("4a3f5c"))

@@ -1120,3 +1120,199 @@ func i_menu_obj() -> void:
 	for q in [["forest1", "숲길 남쪽 푸른숲에서 숲의 대등불을 찾자."], ["dtown", "푸른숲 깊은 곳 동쪽의 마른나루에서 사막의 대등불을 알아보자."], ["ruins2", "남쪽 모래언덕 너머 모래 유적에서 대등불을 찾자."], ["lake", "호수 북쪽 길로 가자. 눈마루 동쪽 강무의 오두막도 살펴보자."], ["lava1", "눈마루 동쪽 불가마 산에서 마지막 대등불을 찾자."]]:
 		field(q[0], "1", ["haesol", "duri"], 9)
 		main.set_objective(q[1]); await sec(3.0); await snap("obj_" + q[0])
+
+
+# ================================================================ i-battle: 전투 화면, 표정 확인
+func ib(ok: bool, s: String) -> void:
+	print("PASS " if ok else "BADCHK ", s)
+
+func i_battle_face() -> void:
+	field("yeoul", "1", ["haesol", "duri"], 5)
+	main.busy = 1
+	var has: bool = main.dialog.has_method("mood")
+	ib(has, "dialog.mood exists")
+	for v in [["haesol", "", "숲길을 지나 푸른숲으로 가자."], ["haesol", "sad", "...장난치지 마세요. 제 쌍둥이잖아요."], ["haesol", "smile", "일어나 있었어. 네가 문을 열기 전부터."], ["hanbyeol", "", "헤헤. 꼭 갖고 있어야 해."], ["hanbyeol", "calm", "내 이름패, 꼭 갖고 있어. 약속."], ["duri", "sad", "없는 표정은 평소 얼굴."]]:
+		if has: main.dialog.call("mood", v[0], v[1])
+		main.say(v[0], v[2]); await sec(0.2); await key("ok"); await snap("face_%s_%s" % [v[0], v[1]]); await key("ok", 0.3)
+	if has:
+		ib(main.dialog.get("moods").size() > 0, "mood kept while busy")
+		main.busy = 0; await sec(0.1)
+		ib(main.dialog.get("moods").is_empty(), "mood cleared when event ends")
+
+func kn(id: String) -> Array: return G.known_weak.get(id, [])
+
+func i_battle_weak() -> void:
+	G.settings.tut = false
+	await start(["b_mumyeong"], ["haesol", "duri", "yeonhwa", "gangmu"], 24, {"boss": true, "bg": "tower"})
+	await turn()
+	var b: Battle = main.battle_node
+	var e: Dictionary = b.units[4]
+	G.known_weak = {}
+	e.hp = 90000; e.mhp = 90000
+	await b._apply(b.units[1], e, DB.SKILLS.spark, 0, "spark")       # 번개: 처음 모습의 약점이 아님
+	ib("!volt" in kn("b_mumyeong"), "tested element remembered")
+	await b._use_item(b.units[0], {"item": "icebomb", "t": [e]})
+	ib("!ice" in kn("b_mumyeong"), "tested by item remembered")
+	e.hp = int(e.mhp * 0.6)
+	b._phases()
+	for i in 12: await key("ok", 0.1)
+	ib("volt" in e.weak and not "!volt" in kn("b_mumyeong"), "phase change forgets tested elements")
+	await b._apply(b.units[2], e, DB.SKILLS.ember, 0, "ember")      # 불: 둘째 모습의 약점이 아님
+	ib("!fire" in kn("b_mumyeong"), "second form tested")
+	main.battle_node.queue_free(); await sec(0.2)
+	main.battle(["b_mumyeong"], {"boss": true, "bg": "tower"})      # 재도전
+	await sec(1.0); await turn(); b = main.battle_node; e = b.units[4]
+	ib("fire" in e.weak and not "!fire" in kn("b_mumyeong"), "retry: first form's weakness not called non-weak")
+	main.battle_node.queue_free(); await sec(0.2)
+	G.known_weak = {"slime": ["!fire", "slash"]}
+	G.bestiary = {"slime": 3}
+	await start_keep(["slime", "slime"])
+	b = main.battle_node
+	ib(b.units[-1].name.ends_with(" 나") and b.units[-2].name.ends_with(" 가"), "names 가/나: %s, %s" % [b.units[-2].name, b.units[-1].name])
+	for u in b.units: if u.side == 1: u.hp = 9000; u.mhp = 9000
+	await hero("yeonhwa")
+	await key("down"); await key("ok"); await key("ok"); await snap("not_weak")
+	await key("back"); await key("back")
+	b.units[-1].broken = 2; b.units[-2].broken = 2
+	await key("up"); await key("ok"); await snap("broken")
+	await key("back")
+	G.known_weak = {"slime": ["slash", "!volt"], "mushroom": ["!volt"]}
+	main.battle_node.queue_free(); await sec(0.2)
+	main.busy = 0; main.fader.color.a = 0
+	await key("menu", 0.5)
+	for i in 6: await key("down", 0.05)
+	await key("ok"); await snap("bestiary")
+
+func start_keep(troop: Array) -> void:
+	main.fader.color.a = 0
+	main.battle(troop, {})
+	await sec(1.0); await turn()
+
+func i_battle_layout() -> void:
+	G.settings.tut = false
+	await start(["slime3", "axolot", "bluebat", "slime3"], ["haesol", "duri", "yeonhwa", "gangmu"], 16, {"bg": "snow"})
+	await turn()
+	var b: Battle = main.battle_node
+	for u in b.units: u.st = {"defup": 3, "regen": 5, "atkup": 4, "burn": 2, "spddn": 2, "seal": 2} if u.side == 0 else {"burn": 3, "defdn": 4, "spddn": 2, "atkdn": 3, "poison": 2}
+	await snap("cmd")
+	await key("ok"); await snap("target")
+	for q in 3:
+		await key("left")
+		await snap("target")
+	await key("back")
+	b.units[4].st = {"blind": 2}; b.units[5].st = {"atkdn": 2, "spddn": 1}; b.units[1].st = {"atkup": 2}
+	await snap("cmd_few"); await key("ok"); await snap("target_few"); await key("back")
+	await key("down"); await key("ok")
+	for q in 12: if not b.menu.list[b.menu.i] in ["volt_ring", "light_wave", "sweep", "fire_field"]: await key("right", 0.05)
+	await key("ok"); await snap("all")
+	main.battle_node.queue_free(); await sec(0.2)
+	for x in [["b_tengu", "tower"], ["b_ice", "snow"]]:
+		await start([x[0]], ["haesol", "duri", "yeonhwa", "gangmu"], 24, {"boss": true, "bg": x[1]})
+		await turn()
+		b = main.battle_node
+		load_status(b)
+		for u in b.units: if u.side == 1: u.st = {"defdn": 3, "burn": 2, "spddn": 2, "atkup": 3, "defup": 2}
+		if b.units[4].plan.is_empty(): b._telegraph(b.units[4], DB.SIG[x[0]])
+		await sec(1.2)
+		await snap(x[0]); await key("ok"); await snap(x[0] + "_target"); await key("left"); await snap(x[0] + "_target2")
+		main.battle_node.queue_free(); await sec(0.2)
+
+func i_battle_mash() -> void:
+	G.settings.tut = false
+	await start(["slime"], ["haesol", "duri", "yeonhwa", "gangmu"], 7)
+	await turn()
+	var b: Battle = main.battle_node
+	# 방어 뒤에는 커서가 방어에 남지 않는다
+	var id: String = b.cur.id
+	for q in 3: await key("down", 0.05)
+	await key("ok", 0.1)
+	ib(b.last_menu.get(id, 0) != 3, "guard not remembered")
+	await turn()
+	for h in G.party: h.exp = DB.exp_need(h.lv) - 1
+	for u in b.units: if u.side == 1: u.hp = 1
+	await key("ok", 0.05); await key("ok", 0.05)
+	var t0 := {}
+	var t1 := {}
+	for i in 400:
+		var m: String = b.menu.get("mode", "") if is_instance_valid(b) else "gone"
+		if not t0.has(m): t0[m] = Time.get_ticks_msec()
+		t1[m] = Time.get_ticks_msec()
+		if m == "gone" or (t0.has("level") and m == ""): break
+		await key("ok", 0.0)
+	for m in ["reward", "level"]: ib(t0.has(m) and t1[m] - t0[m] >= (240 if m == "reward" else 490), "%s window survives mashing: %d ms" % [m, t1.get(m, 0) - t0.get(m, 0)])
+	await sec(1.0)
+	await start(["slime"], ["haesol", "duri", "yeonhwa", "gangmu"], 7)
+	await turn(); b = main.battle_node
+	for h in G.party: h.exp = DB.exp_need(h.lv) - 1
+	for u in b.units: if u.side == 1: u.hp = 1
+	await key("ok"); await key("ok", 0.1)
+	for i in 100:
+		if b.menu.get("mode", "") == "reward": break
+		await sec(0.05)
+	await sec(0.5); await snap("reward"); await key("ok", 0.2); await snap("level_wait"); await sec(1.0); await snap("level_ready")
+
+func i_battle_help() -> void:
+	G.settings.tut = true
+	G.new_game()
+	main.load_map("yeoul"); main.world.spawn_at("1"); main.fader.color.a = 0
+	main.busy = 1
+	for id in ["weak", "boost", "status"]:
+		var x := Tutorial.new()
+		x.id = id; x.topic = true; x.again = true; x.z_index = 60
+		main.open_screen(x)
+		await sec(0.5)
+		for q in x.pages.size():
+			await snap("%s_%d" % [id, q])
+			await key("ok", 0.4)
+	field("yeoul", "1", ["haesol", "gangmu"], 14)
+	await key("menu", 0.5); await key("down"); await key("down"); await key("ok")
+	for q in 4: await key("down", 0.05)
+	await snap("skill_courage"); await key("right"); await key("down"); await snap("skill_guard")
+
+func i_battle_flame() -> void:
+	G.settings.tut = false
+	for id in DB.ENEMIES:
+		for p in DB.ENEMIES[id].get("phase", []): if p.has("weak"): print("PASS changes weakness: ", id, DB.ENEMIES[id].weak, p.weak)
+	# 약점이 아닌 것으로 남은 옛 기록이 재도전 첫 화면에서 지워지고, 알아낸 약점은 남는다
+	await start(["b_flame"], ["haesol", "duri", "yeonhwa", "gangmu"], 24, {"boss": true, "bg": "tower"})
+	await turn()
+	main.battle_node.queue_free(); await sec(0.2)
+	G.known_weak = {"b_flame": ["!" + DB.ENEMIES.b_flame.weak[0], "!dark", DB.ENEMIES.b_flame.weak[1]]}
+	await start_keep(["b_flame"])
+	ib(kn("b_flame") == [DB.ENEMIES.b_flame.weak[1]], "flame retry: %s" % [kn("b_flame")])
+	await hero("gangmu")
+	await key("down"); await key("ok")
+	var b: Battle = main.battle_node
+	for q in 12: if b.menu.list[b.menu.i] != "guard_stance": await key("right", 0.05)
+	await snap("guard_desc")
+
+func i_battle_desc() -> void:
+	for x in ["대신 맞고 방어가 오른다. 전체 공격도 줄인다.", "동료 대신 맞는다. 방어↑, 동료의 전체 피해↓", "대신 맞고 방어↑. 동료의 전체 피해 25%↓."]: print("PASS width ", UI.width(x, UI.small()), " ", x)
+	for id in DB.SKILLS:
+		var n := UI.wrap(DB.SKILLS[id].get("desc", ""), 208, UI.small()).size()
+		if n > 1: print("PASS two lines: ", id, " ", DB.SKILLS[id].desc)
+	ib(UI.wrap(DB.SKILLS.guard_stance.desc, 208, UI.small()).size() == 1, "guard_stance fits one line")
+
+## 이야기 장면을 실제로 진행하며 해솔·한별의 대사를 찍는다 (표정 확인)
+func lead_mood() -> void:
+	for x in [["yeoul", "mujin", "M", ["met_mujin", "got_oil"]], ["foghome", "eunseo", "", ["nightfall", "mask_dead"]]]:
+		await field(x[0], "", ["haesol"], 8)
+		for f in x[3]: G.setf(f)
+		G.items["oil"] = 1
+		G.settings.tut = false
+		G.settings.text = 2
+		var e = main.world.find_ent(x[2]) if x[2] != "" else null
+		main.run_event(x[1], e)
+		var last := ""
+		for i in 900:
+			await t.get_tree().process_frame
+			var d = main.dialog
+			if d.open and d.shown >= d.total:
+				var cur: String = str(d.who, "".join(d.lines))
+				if cur != last:
+					last = cur
+					if d.who in ["haesol", "hanbyeol"]: await snap(x[1])
+				await key("ok", 0.05)
+			elif i % 12 == 11: await key("ok", 0.05)
+			if i > 60 and main.busy == 0: break
+		print("MOOD ", x[1], " busy ", main.busy, " moods ", main.dialog.moods)
