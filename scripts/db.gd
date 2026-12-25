@@ -26,7 +26,16 @@ const PEOPLE := {
 	"f1": ["잊힌 노인", "OldMan"], "f2": ["잊힌 검객", "Samurai"], "f3": ["잊힌 아이", "Villager"], "fshop": ["잊힌 상인", "CamouflageGreen"],
 	"narr": ["", ""], "voice": ["???", ""], "flame": ["첫 불씨", "Flam"], "sys": ["", ""]}
 
-func face_of(who: String) -> Texture2D:
+## 표정마다 다른 얼굴 그림. ""은 평소 얼굴이고, 여기 없는 표정은 평소 얼굴로 나온다
+const MOODS := {
+	"haesol": {"": "FacesetCalm", "sad": "FacesetSad", "smile": "Faceset"},
+	"hanbyeol": {"": "Faceset", "calm": "FacesetCalm"}}
+
+func face_of(who: String, mood := "") -> Texture2D:
+	if MOODS.has(who):
+		var m: Dictionary = MOODS[who]
+		var x := held((CH % PEOPLE[who][1]).replace("SpriteSheet", m.get(mood, m[""])))
+		if x: return x
 	if who == "flame": return tex("Actor/Boss/GiantFlam/Faceset")
 	if who == "mumyeong": return tex("Actor/Boss/GiantSpirit/Faceset")
 	if not PEOPLE.has(who) or PEOPLE[who][1] == "": return null
@@ -79,7 +88,7 @@ const SKILLS := {
 	"warm_light": {"name": "온기", "mp": 5, "kind": "heal", "elem": "light", "pow": 1.5, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력을 회복한다."},
 	"twin_cut": {"name": "쌍섬", "mp": 6, "kind": "phys", "elem": "slash", "pow": 0.85, "hits": 2, "tgt": "one", "fx": "cutx", "desc": "두 번 베어 약점을 연달아 찌른다."},
 	"light_wave": {"name": "등불의 파도", "mp": 10, "kind": "phys", "elem": "light", "pow": 1.25, "tgt": "all", "fx": "circle_o", "desc": "적 전체에게 빛 피해."},
-	"courage": {"name": "불씨 나누기", "mp": 9, "kind": "buff", "tgt": "allies", "fx": "aura", "add": {"atkup": 4}, "desc": "아군 전체의 공격력을 올린다."},
+	"courage": {"name": "용기 북돋기", "mp": 9, "kind": "buff", "tgt": "allies", "fx": "aura", "add": {"atkup": 4}, "desc": "아군 전체의 공격력을 올린다."},
 	"dawn_blade": {"name": "여명검", "mp": 14, "kind": "phys", "elem": "light", "pow": 2.7, "tgt": "one", "fx": "circ_slash", "desc": "새벽빛을 모은 강력한 일격."},
 	"beacon": {"name": "길잡이 불빛", "mp": 16, "kind": "buff", "tgt": "allies", "fx": "circle_o", "add": {"regen": 5, "defup": 4}, "desc": "아군 전체 방어 상승, 매 턴 체력 회복."},
 	"thousand_names": {"name": "천 개의 이름", "mp": 30, "kind": "phys", "elem": "light", "pow": 0.9, "hits": 3, "tgt": "all", "fx": "circle_s", "desc": "모든 이름을 부른다. 적 전체에 빛 피해 3회."},
@@ -106,7 +115,7 @@ const SKILLS := {
 	"absolute_zero": {"name": "영원의 겨울", "mp": 30, "kind": "mag", "elem": "ice", "pow": 2.2, "tgt": "all", "fx": "ice", "desc": "적 전체에게 거대한 얼음 피해."},
 	# 강무
 	"pierce_thrust": {"name": "꿰뚫기", "mp": 5, "kind": "phys", "elem": "pierce", "pow": 1.6, "tgt": "one", "fx": "cut", "desc": "창으로 깊게 찌른다."},
-	"guard_stance": {"name": "내 뒤로", "mp": 4, "kind": "buff", "tgt": "self", "fx": "shield_b", "add": {"taunt": 3, "defup": 3}, "desc": "대신 맞고 방어↑. 동료의 전체 피해 25%↓."},
+	"guard_stance": {"name": "내 뒤로", "mp": 4, "kind": "buff", "tgt": "self", "fx": "shield_b", "add": {"taunt": 3, "defup": 3}, "desc": "동료 대신 맞고 방어↑. 전체 공격도 줄인다."},
 	"dark_spear": {"name": "그늘 창", "mp": 8, "kind": "phys", "elem": "dark", "pow": 1.9, "tgt": "one", "fx": "boost", "desc": "어둠에 물든 팔로 찌른다. 어둠 피해."},
 	"iron_wall": {"name": "철벽", "mp": 10, "kind": "buff", "tgt": "allies", "fx": "shield_y", "add": {"defup": 4}, "desc": "아군 전체의 방어를 올린다."},
 	"sweep": {"name": "반월 쓸기", "mp": 11, "kind": "phys", "elem": "pierce", "pow": 1.3, "tgt": "all", "fx": "arc", "desc": "적 전체를 창으로 쓸어낸다."},
@@ -180,9 +189,9 @@ const FX := {
 	"spirit": ["FX/Magic/Spirit/SpriteSheet", 32, 2, "dark"], "smoke": ["FX/Smoke/Smoke/SpriteSheet", 32, 2, "whoosh"]}
 
 const STATUS := {
-	"poison": ["독", Color("9be35a")], "burn": ["화상", Color("ff8a4a")], "stun": ["기절", Color("8fd8ff")], "blind": ["암흑", Color("9a8fb0")],
-	"atkup": ["공↑", Color("ff9d6b")], "atkdn": ["공↓", Color("8a8fb8")], "defup": ["방↑", Color("7fc8ff")], "defdn": ["방↓", Color("c08a8a")],
-	"spdup": ["속↑", Color("b8f58a")], "spddn": ["속↓", Color("9aa7c0")], "regen": ["재생", Color("8af0b0")], "taunt": ["도발", Color("ffd35a")], "charge": ["집중", Color("ffef8a")], "seal": ["봉인", Color("d08aff")]}
+	"poison": ["독", Color("9be35a")], "burn": ["화상", Color("ff8a4a")], "stun": ["기절", Color("8fd8ff")], "blind": ["암흑", Color("c9bbe6")],
+	"atkup": ["공↑", Color("ff9d6b")], "atkdn": ["공↓", Color("bcc2f2")], "defup": ["방↑", Color("7fc8ff")], "defdn": ["방↓", Color("eda6a6")],
+	"spdup": ["속↑", Color("b8f58a")], "spddn": ["속↓", Color("c6d3ee")], "regen": ["재생", Color("8af0b0")], "taunt": ["도발", Color("ffd35a")], "charge": ["집중", Color("ffef8a")], "seal": ["봉인", Color("d08aff")]}
 const BAD := ["poison", "burn", "stun", "blind", "atkdn", "defdn", "spddn", "seal"]
 const OPP := {"atkup": "atkdn", "atkdn": "atkup", "defup": "defdn", "defdn": "defup", "spdup": "spddn", "spddn": "spdup"}
 
