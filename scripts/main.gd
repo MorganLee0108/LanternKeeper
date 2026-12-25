@@ -470,7 +470,7 @@ func walk(x: Actor, to: Vector2, sp := 80.0) -> void:
 func give(id: String, n := 1) -> void:
 	G.add_item(id, n)
 	Snd.sfx("item")
-	hud.show_get(DB.ITEMS[id].icon, DB.ITEMS[id].name + (" x%d" % n if n > 1 else ""), DB.ITEMS[id].desc)
+	hud.show_get(DB.ITEMS[id].icon, DB.ITEMS[id].name + (" x%d" % n if n > 1 else ""), DB.item_desc(id))
 	await _ack()
 
 func give_gold(n: int) -> void:
