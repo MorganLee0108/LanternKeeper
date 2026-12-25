@@ -3,9 +3,14 @@ extends Node2D
 ## 제목 화면.
 
 var i := 0
-var mode := "menu"      # menu / diff / set
+var mode := "menu"      # menu / keep / diff / set
 var si := 0
 var di := 1
+var ki := 0              # keep: 하던 이야기를 어떻게 할지
+var keep: Array = []     # [[글자, 옮길 칸(0 옮기지 않음, -1 돌아가기)]]
+var keep_t := ""
+var note := ""
+var to_slot := 0
 var t := 0.0
 var motes: Array = []
 var bg: Texture2D
@@ -49,8 +54,8 @@ func _make_bg() -> void:
 	bg = ImageTexture.create_from_image(im)
 
 func run(m) -> Dictionary:
-	var ls := G.latest_slot()
-	items = [["이어하기", "load"], ["새 이야기", "new"]] if ls >= 0 else [["새 이야기", "new"]]
+	var has := range(4).any(func(k): return G.slot_state(k) != "")      # 읽을 수 없는 기록도 있다고 알려야 한다
+	items = [["이어하기", "load"], ["새 이야기", "new"]] if has else [["새 이야기", "new"]]
 	items.append(["설정", "set"])
 	items.append(["끝내기", "quit"])
 	while true:
@@ -67,14 +72,31 @@ func run(m) -> Dictionary:
 							s.load_mode = true
 							var r = await m.open_screen(s)
 							if r >= 0: return {"act": "load"}
-						"new": mode = "diff"
+						"new":
+							to_slot = 0
+							if G.auto_at_risk(): _ask_keep()
+							else: _ask_diff()
 						"set": mode = "set"; si = 0
 						"quit": get_tree().quit()
+			"keep":
+				if G.nav("up"): ki = posmod(ki - 1, keep.size()); Snd.sfx("move")
+				elif G.nav("down"): ki = posmod(ki + 1, keep.size()); Snd.sfx("move")
+				elif G.hit("back"): mode = "menu"; Snd.sfx("back")
+				elif G.hit("ok"):
+					to_slot = keep[ki][1]
+					if to_slot < 0: mode = "menu"; Snd.sfx("back")
+					else: _ask_diff(); Snd.sfx("ok")
 			"diff":
 				if G.nav("up"): di = posmod(di - 1, 3); Snd.sfx("move")
 				elif G.nav("down"): di = posmod(di + 1, 3); Snd.sfx("move")
 				elif G.hit("back"): mode = "menu"; Snd.sfx("back")
 				elif G.hit("ok"):
+					# 실제로 옮기는 것은 난이도까지 고른 뒤: 도중에 그만두면 아무것도 바뀌지 않는다
+					if to_slot > 0 and not G.keep_auto(to_slot):
+						Snd.sfx("deny")
+						_ask_keep()
+						note = "옮기지 못했습니다. 디스크 공간을 확인해 주세요."
+						continue
 					Snd.sfx("save")
 					return {"act": "new", "diff": di}
 			"set":
@@ -87,6 +109,20 @@ func run(m) -> Dictionary:
 					G.save_settings()
 					Snd.sfx("back")
 	return {}
+
+func _ask_diff() -> void:
+	mode = "diff"
+	di = G.settings.diff
+
+func _ask_keep() -> void:
+	mode = "keep"
+	note = ""
+	var d := G.peek(0)
+	var n := G.free_slot() if not d.is_empty() else 0
+	keep = [["옮기지 않고 시작", 0], ["돌아가기", -1]]
+	if n > 0: keep.push_front(["기록 %d에 옮겨 두고 시작" % n, n])
+	ki = 0 if n > 0 else 1      # 옮길 수 없을 때는 잃지 않는 쪽이 기본
+	keep_t = "%s · Lv %d · %s" % [d.get("place", ""), int(d.party[0].lv), G.time_str(d.get("time", 0.0))] if not d.is_empty() else "읽을 수 없는 기록"
 
 func _process(dt: float) -> void:
 	t += dt
@@ -121,6 +157,14 @@ func _draw() -> void:
 				var y := 112 + k * 17
 				if k == i: UI.cursor(self, Rect2(190, y - 2, 100, 16))
 				UI.text(self, Vector2(190, y), items[k][0], UI.INK if k == i else Color("b8a8b8"), 1, 100)
+		"keep":
+			UI.panel(self, Rect2(90, 104, 300, 112))
+			UI.text(self, Vector2(90, 109), "하던 이야기가 있습니다", UI.GOLD, 1, 300, UI.bold())
+			UI.text(self, Vector2(90, 124), keep_t, UI.INK, 1, 300)
+			for k in keep.size():
+				if k == ki: UI.cursor(self, Rect2(96, 141 + k * 17, 288, 16))
+				UI.text(self, Vector2(108, 143 + k * 17), keep[k][0])
+			UI.text(self, Vector2(90, 199), note if note != "" else "새로 시작하면 자동 저장이 새 이야기로 바뀝니다.", UI.RED if note != "" else UI.GOLD, 1, 300, UI.small())
 		"diff":
 			UI.panel(self, Rect2(110, 104, 260, 112))
 			UI.text(self, Vector2(110, 110), "난이도를 고르세요", UI.GOLD, 1, 260, UI.bold())
