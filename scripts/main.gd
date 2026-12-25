@@ -220,6 +220,7 @@ func lamp(_e) -> void:
 		autosave()
 		await fade_in(0.5)
 		G.toast.emit("모두 회복했다. 쓰러뜨린 적들이 돌아왔다.", "")
+		await story.camp()
 	elif c == 1:
 		G.pos = world.player.position
 		G.dir = world.player.dir

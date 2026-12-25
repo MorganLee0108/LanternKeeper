@@ -21,7 +21,7 @@ const PEOPLE := {
 	"granny": ["약초 할멈", "OldWoman"], "smith": ["대장장이 쇠돌", "Villager3"], "merchant": ["보부상 만복", "Noble"], "farmer": ["농부 덕배", "Villager4"],
 	"fisher": ["낚시꾼 을수", "OldMan3"], "aunt": ["옆집 아주머니", "Villager6"], "guard": ["문지기 돌쇠", "FighterWhite"], "kid": ["꼬마 콩이", "EggBoy"],
 	"sultan": ["촌장 하심", "Sultan2"], "dmother": ["물장수 나딤", "Sultan"], "dtrader": ["상인 자밀", "Inspector"], "hunter": ["사냥꾼 라온", "Hunter"], "dguard": ["유적지기", "Statue"],
-	"eskimo": ["촌장 눈솔", "OldMan2"], "sgirl": ["얼음낚시꾼 고드름", "Eskimo"], "sshop": ["털옷장수 포근", "NinjaEskimo"], "swoman": ["화롯가 여인", "Villager5"],
+	"eskimo": ["촌장 눈솔", "OldMan2"], "sgirl": ["썰매지기 고드름", "Eskimo"], "sshop": ["털옷장수 포근", "NinjaEskimo"], "swoman": ["화롯가 여인", "Villager5"],
 	"vsmith": ["불가마 장인 화로", "Caveman"], "vmonk": ["수행승 각우", "Monk2"], "vshop": ["떠돌이 상인", "CamouflageRed"],
 	"f1": ["잊힌 노인", "OldMan"], "f2": ["잊힌 검객", "Samurai"], "f3": ["잊힌 아이", "Villager"], "fshop": ["잊힌 상인", "CamouflageGreen"],
 	"narr": ["", ""], "voice": ["???", ""], "flame": ["첫 불씨", "Flam"], "sys": ["", ""]}
@@ -167,7 +167,7 @@ const ITEMS := {
 	"dumpling": {"name": "고기꼬치", "type": "use", "icon": "Items/Food/Yakitori", "price": 70, "hp": 160, "tgt": "ally", "desc": "체력을 160 회복한다."},
 	"feast": {"name": "잔치 국수", "type": "use", "icon": "Items/Food/Noodle", "price": 200, "hp": 380, "tgt": "ally", "desc": "체력을 380 회복한다."},
 	"tea": {"name": "맑은 찻잎", "type": "use", "icon": "Items/Food/TeaLeaf", "price": 60, "mp": 25, "tgt": "ally", "desc": "기력을 25 회복한다."},
-	"honey": {"name": "산꿀", "type": "use", "icon": "Items/Food/Honey", "price": 180, "mp": 60, "tgt": "ally", "desc": "기력을 60 회복한다. 너구리가 환장한다."},
+	"honey": {"name": "산꿀", "type": "use", "icon": "Items/Food/Honey", "price": 180, "mp": 60, "tgt": "ally", "desc": "기력을 60 회복한다. 너구리가 사족을 못 쓴다."},
 	"antidote": {"name": "정화수", "type": "use", "icon": "Items/Potion/WaterPot", "price": 30, "cure": true, "tgt": "ally", "desc": "해로운 상태를 모두 없앤다."},
 	"revive_i": {"name": "부름 종", "type": "use", "icon": "Items/Potion/LifePot", "price": 120, "revive": 0.5, "tgt": "dead", "desc": "쓰러진 동료를 체력 절반으로 일으킨다."},
 	"elixir": {"name": "새벽이슬", "type": "use", "icon": "Items/Potion/Heart", "price": 900, "hp": 9999, "mp": 999, "tgt": "ally", "desc": "체력과 기력을 모두 회복한다."},
@@ -265,7 +265,7 @@ const ENEMIES := {
 	"eyedark": {"name": "지켜보는 눈", "spr": "Eye", "lv": 23, "m": [0.95, 0.8, 1.25, 0.9, 1.25, 1.2], "weak": ["pierce", "slash", "volt"], "sh": 4, "sk": {"e_volt": 2, "e_ice": 2, "e_mend": 1}, "drop": ["honey", 0.25]},
 	# 보스 : boss = 폴더, fw = 프레임 폭
 	"b_racoon": {"name": "왕초 너구리", "boss": "GiantRacoonGold", "fw": 60, "lv": 6, "m": [4.6, 1.0, 0.8, 0.95, 0.9, 1.0], "weak": ["slash", "light"], "sh": 5, "sk": {"attack": 3, "e_tackle": 2, "e_roar": 1},
-		"phase": [{"hp": 0.5, "say": "크르르... 너는... 누구더라...!", "sk": {"attack": 2, "e_tackle": 3, "e_quake": 2}}], "drop": ["honey", 1.0]},
+		"phase": [{"hp": 0.5, "say": "크르르... 너는... 누구더라...!", "sk": {"attack": 2, "e_tackle": 3, "e_quake": 2}}], "drop": ["dumpling", 1.0]},
 	"b_bamboo": {"name": "사당지기 대왕죽", "boss": "GiantBamboo", "fw": 62, "lv": 8, "m": [7.2, 1.0, 1.0, 1.0, 0.95, 0.85], "weak": ["slash", "fire", "volt"], "sh": 6, "sk": {"attack": 3, "e_poison": 2, "e_tackle": 2, "e_spore": 1},
 		"phase": [{"hp": 0.55, "say": "뿌리가... 땅을 뒤흔든다!", "sk": {"attack": 1, "e_quake": 3, "e_spore": 2, "e_charge": 1}, "sh": 1}], "drop": ["ac_ember", 1.0]},
 	"b_cyclop": {"name": "모래 유적의 외눈", "boss": "DemonCyclop", "fw": 50, "lv": 13, "m": [8.8, 1.05, 1.05, 1.0, 0.95, 0.9], "weak": ["ice", "pierce", "volt"], "sh": 7, "sk": {"attack": 2, "e_rock": 3, "e_sand": 2, "e_fire": 1},
@@ -330,7 +330,7 @@ const TAGS := {
 	"sohee": ["소희", "눈마루 · 강무의 딸", "바람개비를 들고 아버지보다 먼저 언덕에 올랐다. '아빠, 여기까지 와 봐!'"],
 	"bulgeun": ["붉은", "불가마 산 · 대장장이", "칼을 만들지 않는 대장장이. 냄비와 문고리와 풍경만 만들었다."],
 	"eunseo": ["은서", "여울마을 · 해솔과 한별의 어머니", "밥그릇 세 개. 자장가 하나. 두 아이의 이마에 번갈아 얹던 손."],
-	"ara": ["아라", "여울마을 · 첫 번째 이름", "불을 처음 피운 이의 하나뿐인 동생. '금방 돌아올게.' 백 년 전의 약속."],
+	"ara": ["아라", "여울마을 · 첫 번째 이름", "불을 처음 피운 이의 하나뿐인 동생. '금방 데리러 올게.' 백 년 전의 약속."],
 }
 
 # ---------------------------------------------------------------- 의뢰
@@ -341,7 +341,7 @@ const QUESTS := {
 	"bag": ["모래에 묻힌 짐", "마른나루 · 상인 자밀", "모래언덕 어딘가에서 짐꾸러미를 찾아 주자.", "q_bag", "", "q_bag_done", "이름패, 금화"],
 	"hunt1": ["모래왕 사냥", "마른나루 · 사냥꾼 라온", "모래언덕 동남쪽의 모래왕 도마뱀을 쓰러뜨리자.", "q_hunt1", "hunt1_kill", "q_hunt1_done", "배움의 안경, 금화"],
 	"soup": ["식기 전에", "눈마루 · 화롯가 여인", "얼어붙은 호수의 낚시꾼에게 국수를 전해 주자.", "q_soup", "", "q_soup_done", "이름패, 맑은 귀걸이"],
-	"hunt2": ["설원의 폭군", "눈마루 · 촌장 눈솔", "얼어붙은 호수 북쪽의 설원의 폭군을 쓰러뜨리자.", "q_hunt2", "hunt2_kill", "q_hunt2_done", "새벽이슬, 금화"],
+	"hunt2": ["설원의 폭군", "눈마루 · 촌장 눈솔", "얼어붙은 호수 서북쪽의 설원의 폭군을 쓰러뜨리자.", "q_hunt2", "hunt2_kill", "q_hunt2_done", "새벽이슬, 금화"],
 	"ore": ["마지막 담금질", "불가마 산기슭 · 장인 화로", "용암굴에서 불꽃 원석 3개를 모아 오자.", "q_ore", "", "q_ore_done", "이름패, 최고의 무기"],
 	"lullaby": ["자장가의 뒷소절", "잊힌 마을 · 은서", "잊힌 마을 어딘가에 있는 대나무 피리를 찾아 은서에게 가져가자.", "q_lullaby", "", "q_lullaby_done", "이름패, 새벽검"],
 }
