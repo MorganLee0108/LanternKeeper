@@ -26,9 +26,12 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 480, 270), Color(0.03, 0.02, 0.07, 0.7))
 	UI.panel(self, Rect2(140, 14, 200, 242))
 	UI.text(self, Vector2(140, 22), "등불 이동", UI.GOLD, 1, 200, UI.big())
-	var top := clampi(i - 5, 0, maxi(0, list.size() - 12))
-	for k in range(top, mini(list.size(), top + 12)):
+	var top := clampi(i - 5, 0, maxi(0, list.size() - 11))
+	UI.more(self, 330, 46, 235, top, 11, list.size())
+	for k in range(top, mini(list.size(), top + 11)):
 		var y := 46 + (k - top) * 17
 		if k == i: UI.cursor(self, Rect2(146, y - 2, 188, 17))
 		UI.text(self, Vector2(160, y), Maps.NAMES[list[k]])
 		if list[k] == G.map_id: UI.text(self, Vector2(160, y + 1), "현재 위치", UI.DIM, 2, 166, UI.small())
+	var kh := [["Z", "이동"], ["X", "취소"]]
+	UI.keyhint(self, Vector2(roundf(240 - UI.hint_w(kh) / 2), 240), kh)

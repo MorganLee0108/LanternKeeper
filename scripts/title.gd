@@ -103,16 +103,18 @@ func _draw() -> void:
 	var fl := 1.0 + sin(t * 5.0) * 0.04 + sin(t * 11.0) * 0.03
 	for k in 5: draw_circle(Vector2(240, 208), (90 - k * 16) * fl, Color(1, 0.62, 0.25, 0.055))
 	for p in motes: draw_rect(Rect2(roundf(p[0]), roundf(p[1]), 1 if p[2] < 0.6 else 2, 1 if p[2] < 0.6 else 2), Color(1, 0.75, 0.4, 0.25 + 0.5 * p[2] * absf(sin(t * 1.5 + p[2] * 9))))
+	# 흐릿한 쪽이 잊힌 쪽: 처음에는 한별, 등불의 결말 뒤에는 해솔, 새벽의 결말을 보면 둘 다 또렷하다
+	var faint := Color(0.75, 0.85, 1.2, 0.38 + 0.15 * sin(t * 1.3))
 	var tw := DB.tex(MapB.T + "TilesetTowers")
 	draw_texture_rect_region(tw, Rect2(208, 180, 64, 64), Rect2(12 * 16, 0, 32, 32))
-	draw_texture_rect_region(DB.chsheet("Boy"), Rect2(176, 212, 32, 32), Rect2(48, 0, 16, 16))
-	draw_texture_rect_region(DB.chsheet("Child"), Rect2(272, 212, 32, 32), Rect2(32, 0, 16, 16), Color(0.75, 0.85, 1.2, 0.38 + 0.15 * sin(t * 1.3)))
+	draw_texture_rect_region(DB.chsheet("Boy"), Rect2(176, 212, 32, 32), Rect2(48, 0, 16, 16), Color.WHITE if G.settings.ends != 1 else faint)
+	draw_texture_rect_region(DB.chsheet("Child"), Rect2(272, 212, 32, 32), Rect2(32, 0, 16, 16), faint if G.settings.ends == 0 else Color.WHITE)
 	# 제목: 큰 글꼴을 3배로
 	draw_set_transform(Vector2(240, 30), 0, Vector2(3, 3))
 	UI.text(self, Vector2(-79, 1), "등불지기", Color("5a2a1c"), 1, 160, UI.big(), false)
 	UI.text(self, Vector2(-80, 0), "등불지기", Color("ffd98a"), 1, 160, UI.big(), false)
 	draw_set_transform(Vector2.ZERO)
-	UI.text(self, Vector2(0, 84), "잊힌 이름의 밤", Color("f0d8c0"), 1, 480, UI.big())
+	if mode != "set": UI.text(self, Vector2(0, 84), "잊힌 이름의 밤", Color("f0d8c0"), 1, 480, UI.big())
 	match mode:
 		"menu":
 			for k in items.size():
@@ -120,12 +122,14 @@ func _draw() -> void:
 				if k == i: UI.cursor(self, Rect2(190, y - 2, 100, 16))
 				UI.text(self, Vector2(190, y), items[k][0], UI.INK if k == i else Color("b8a8b8"), 1, 100)
 		"diff":
-			UI.panel(self, Rect2(110, 106, 260, 88))
+			UI.panel(self, Rect2(110, 104, 260, 112))
+			UI.text(self, Vector2(110, 110), "난이도를 고르세요", UI.GOLD, 1, 260, UI.bold())
 			var o := [["이야기", "적이 약합니다. 이야기에 집중하고 싶을 때."], ["보통", "약점을 살피며 싸우는 기본 난이도."], ["어려움", "준비와 전략이 필요합니다."]]
 			for k in 3:
-				if k == di: UI.cursor(self, Rect2(116, 112 + k * 19, 248, 17))
-				UI.text(self, Vector2(128, 115 + k * 19), o[k][0])
-			UI.text(self, Vector2(110, 174), o[di][1], UI.GOLD, 1, 260, UI.small())
+				if k == di: UI.cursor(self, Rect2(116, 127 + k * 19, 248, 17))
+				UI.text(self, Vector2(128, 130 + k * 19), o[k][0])
+			UI.text(self, Vector2(110, 187), o[di][1], UI.GOLD, 1, 260, UI.small())
+			UI.text(self, Vector2(110, 200), "나중에 메뉴의 설정에서 바꿀 수 있습니다.", UI.DIM, 1, 260, UI.small())
 		"set":
 			UI.panel(self, Rect2(110, 96, 260, 164))
 			for k in MenuScreen.SET.size():
@@ -134,4 +138,4 @@ func _draw() -> void:
 				UI.text(self, Vector2(128, y), MenuScreen.SET[k][1])
 				UI.text(self, Vector2(220, y), MenuScreen.set_label(MenuScreen.SET[k][0]), UI.GOLD)
 	UI.text(self, Vector2(6, 256), "v1.2.0", Color(1, 1, 1, 0.35), 0, 0, UI.small())
-	UI.text(self, Vector2(0, 256), "Z 결정   X 취소", Color(1, 1, 1, 0.45), 2, 474, UI.small())
+	UI.text(self, Vector2(0, 256), UI.keys("Z 결정   X 취소"), Color(1, 1, 1, 0.45), 2, 474, UI.small())

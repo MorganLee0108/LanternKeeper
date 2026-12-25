@@ -9,6 +9,7 @@ var i := 0
 var n := 1
 var picking := false
 var msg := ""
+var sure := false      # 다시 못 구할 물건을 정말 팔지 한 번 더 확인
 
 func _refresh() -> void:
 	if sell:
@@ -21,6 +22,9 @@ func price(id: String) -> int:
 	var p: int = DB.ITEMS[id].get("price", 0)
 	return maxi(1, (p if p > 0 else 1000) / 2) if sell else p
 
+## 어느 상점에서도 팔지 않아 되살 수 없는 물건
+static func rare(id: String) -> bool: return DB.ITEMS[id].get("price", 0) == 0
+
 func run(m) -> Variant:
 	_refresh()
 	Snd.sfx("open")
@@ -29,9 +33,12 @@ func run(m) -> Variant:
 		await get_tree().process_frame
 		if picking:
 			var mx := maxi(1, (G.items.get(list[i], 0) if sell else mini(99 - G.items.get(list[i], 0), G.gold / price(list[i]))))
-			if G.nav("up") or G.nav("right"): n = n % mx + 1; Snd.sfx("move")
-			elif G.nav("down") or G.nav("left"): n = posmod(n - 2, mx) + 1; Snd.sfx("move")
+			if G.nav("up") or G.nav("right"): n = n % mx + 1; sure = false; Snd.sfx("move")
+			elif G.nav("down") or G.nav("left"): n = posmod(n - 2, mx) + 1; sure = false; Snd.sfx("move")
 			elif G.hit("back"): picking = false; Snd.sfx("back")
+			elif sell and rare(list[i]) and not sure and G.hit("ok"):
+				sure = true
+				Snd.sfx("deny")
 			elif G.hit("ok"):
 				var id: String = list[i]
 				if sell:
@@ -65,6 +72,8 @@ func run(m) -> Variant:
 			elif not sell and G.items.get(list[i], 0) >= 99: Snd.sfx("deny"); msg = "더 가질 수 없다"
 			else:
 				picking = true
+				sure = false
+				msg = ""
 				n = 1
 				Snd.sfx("ok")
 	return null
@@ -89,13 +98,15 @@ func _draw() -> void:
 		UI.icon(self, it.icon, Rect2(22, y - 2, 16, 16))
 		UI.text(self, Vector2(44, y), it.name, UI.INK if sell or G.gold >= price(list[k]) else UI.DIM)
 		UI.text(self, Vector2(140, y), str(price(list[k])), UI.GOLD if sell or G.gold >= price(list[k]) else UI.RED, 2, 84)
+	UI.more(self, 232, 40, 258, top, 13, list.size())
 	UI.panel(self, Rect2(242, 8, 228, 254))
 	if list.size():
 		var id: String = list[i]
 		var it: Dictionary = DB.ITEMS[id]
 		UI.icon(self, it.icon, Rect2(252, 16, 20, 20))
 		UI.text(self, Vector2(278, 20), it.name, UI.GOLD, 0, 0, UI.bold())
-		UI.text(self, Vector2(380, 20), "보유 %d" % G.items.get(id, 0), UI.DIM, 2, 80)
+		var worn: int = G.party.filter(func(h): return id in h.eq).size()
+		UI.text(self, Vector2(380, 21), "보유 %d" % G.items.get(id, 0) + (" · 장비 %d" % worn if worn else ""), UI.DIM, 2, 80, UI.small())
 		var ls := UI.wrap(it.desc, 206)
 		for k in ls.size(): UI.text(self, Vector2(254, 42 + k * 16), ls[k])
 		if it.type in ["weapon", "armor", "acc"]:
@@ -126,8 +137,12 @@ func _draw() -> void:
 					x += UI.width(t) + 8
 				if x == 294 and row == 0: UI.text(self, Vector2(x, y + 9), "능력치 변화 없음", UI.DIM)
 	UI.text(self, Vector2(242, 228), msg, UI.INK, 1, 228)
-	UI.keyhint(self, Vector2(254, 246), [["◀▶", "사기/팔기"], ["Z", "결정"], ["X", "나가기"]])
+	UI.keyhint(self, Vector2(254, 246), [["◀▶", "사기/팔기"], ["Z", "팔기" if sell else "사기"], ["X", "나가기"]])
 	if picking:
-		UI.panel(self, Rect2(150, 104, 180, 58), 1.0, true)
-		UI.text(self, Vector2(150, 113), "몇 개?   ◀ %d ▶" % n, UI.INK, 1, 180, UI.bold())
-		UI.text(self, Vector2(150, 135), "합계 %d냥" % (price(list[i]) * n), UI.GOLD, 1, 180)
+		if sure:
+			UI.panel(self, Rect2(246, 200, 220, 60), 1.0, true)
+			UI.text(self, Vector2(256, 207), "다시 살 수 없습니다. 한 번 더 누르면 팝니다.", UI.RED, 0, 0, UI.small())
+		else: UI.panel(self, Rect2(246, 220, 220, 40), 1.0, true)
+		UI.text(self, Vector2(256, 227), "몇 개?  ◀ %d ▶" % n, UI.INK, 0, 0, UI.bold())
+		UI.text(self, Vector2(340, 227), "합계 %d냥" % (price(list[i]) * n), UI.GOLD, 2, 116)
+		UI.keyhint(self, Vector2(256, 244), [["◀▶", "개수"], ["Z", "팔기" if sell else "사기"], ["X", "취소"]])

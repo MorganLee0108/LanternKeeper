@@ -573,11 +573,22 @@ func _finish() -> void:
 	await wait(0.5)
 	menu = {"mode": "reward", "t": 0.0}
 	await _ok()
-	for up in ups:
+	if ups.size():      # 여러 명이 올라도 한 창에 모아 보여 준다
 		Snd.jingle("level")
-		menu = {"mode": "level", "up": up}
+		menu = {"mode": "level", "rows": ups.map(_level_row)}
 		await _ok()
 	menu = {}
+
+## 레벨 창의 한 사람 몫: 이름, 레벨, 새 기술(줄바꿈), 오른 능력치
+func _level_row(up: Dictionary) -> Dictionary:
+	var old: Dictionary = up.h.duplicate()
+	old.lv = up.from
+	var g := []
+	for s in [["hp", "체력"], ["mp", "기력"], ["atk", "공격"], ["mag", "마력"], ["def", "방어"], ["res", "저항"], ["spd", "속도"]]:
+		var d: int = G.stat(up.h, s[0]) - G.stat(old, s[0])
+		if d > 0: g.append("%s+%d" % [s[1], d])
+	var sk := UI.wrap("새 기술: " + ", ".join(up.skills.map(func(x): return DB.SKILLS[x].name)), 316, UI.small()) if up.skills.size() else PackedStringArray()
+	return {"name": DB.HEROES[up.h.id].name, "lv": "Lv %d → %d" % [up.from, up.to], "gain": "  ".join(g), "skills": sk}
 
 func _ok() -> void:
 	await get_tree().process_frame
@@ -1032,8 +1043,15 @@ func _draw_panels() -> void:
 			for i in dr: names.append("%s x%d" % [DB.ITEMS[i].name, dr[i]])
 			UI.text(self, Vector2(140, 124), ", ".join(names) if names.size() else "얻은 물건 없음", UI.GREEN if names.size() else UI.DIM, 1, 200)
 		"level":
-			var up: Dictionary = menu.up
-			UI.panel(self, Rect2(130, 56, 220, 62 + up.skills.size() * 15))
-			UI.text(self, Vector2(130, 63), "레벨 상승!", UI.GOLD, 1, 220, UI.big())
-			UI.text(self, Vector2(130, 86), "%s  Lv %d → %d" % [DB.HEROES[up.h.id].name, up.from, up.to], UI.INK, 1, 220, UI.bold())
-			for i in up.skills.size(): UI.text(self, Vector2(130, 104 + i * 15), "새 기술: " + DB.SKILLS[up.skills[i]].name, UI.GREEN, 1, 220)
+			var h := 28
+			for r in menu.rows: h += 31 + r.skills.size() * 12
+			var y := maxi(2, 100 - h / 2)
+			UI.panel(self, Rect2(70, y, 340, h), 0.97)
+			UI.text(self, Vector2(70, y + 6), "레벨 상승!", UI.GOLD, 1, 340, UI.big())
+			y += 27
+			for r in menu.rows:
+				UI.text(self, Vector2(82, y), r.name, UI.INK, 0, 0, UI.bold())
+				UI.text(self, Vector2(120, y), r.lv, UI.GOLD, 0, 0, UI.bold())
+				UI.text(self, Vector2(82, y + 14), r.gain, UI.DIM.lightened(0.3), 0, 0, UI.small())
+				for i in r.skills.size(): UI.text(self, Vector2(82, y + 26 + i * 12), r.skills[i], UI.GREEN, 0, 0, UI.small())
+				y += 31 + r.skills.size() * 12

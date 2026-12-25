@@ -58,4 +58,6 @@ func _draw() -> void:
 		UI.text(self, Vector2(76, y + 25), "%s  ·  Lv %d  ·  %s" % [d.get("place", ""), int(d.party[0].lv), G.time_str(d.time)], UI.DIM if dim else UI.INK)
 		for n in d.party.size():
 			if DB.HEROES.has(d.party[n].id): draw_texture_rect_region(DB.chsheet(DB.HEROES[d.party[n].id].spr), Rect2(300 + n * 28, y + 8, 32, 32), Rect2(0, 0, 16, 16))
-	UI.text(self, Vector2(0, 246), msg, UI.INK, 1, 480)
+	UI.text(self, Vector2(0, 236), msg, UI.GOLD, 1, 480)
+	var kh := [["▲▼", "고르기"], ["Z", "이어하기" if load_mode else "저장"], ["X", "뒤로"]]
+	UI.keyhint(self, Vector2(roundf(240 - UI.hint_w(kh) / 2), 254), kh)
