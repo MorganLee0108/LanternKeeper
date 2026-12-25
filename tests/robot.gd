@@ -277,6 +277,7 @@ func battle(b: Battle) -> void:
 	var m: Dictionary = b.menu
 	if m.is_empty():
 		release()
+		if act.get("sk", "") == "guard": act = {}
 		if b.say_text != "":
 			snap("bossline")
 			tap("ok", 12)
@@ -291,7 +292,7 @@ func battle(b: Battle) -> void:
 			if act.is_empty() or act_u != m.u or randf() < 0.02:
 				act = b.auto_act(m.u)
 				act_u = m.u
-			var want := 2 if act.has("item") else (0 if act.sk == "attack" else 1)
+			var want := 2 if act.has("item") else (0 if act.sk == "attack" else (3 if act.sk == "guard" else 1))
 			if m.boost < act.get("boost", 0) and m.boost < m.u.bp: tap("right", 5)
 			elif m.i != want: tap("down", 5)
 			else: tap("ok", 5)
