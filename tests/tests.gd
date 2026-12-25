@@ -25,6 +25,7 @@ func _ready() -> void:
 		"--test-balance": await balance(int(a[1]) if a.size() > 1 else 30)
 		"--test-shots": await shots(a[1])
 		"--test-time": timing()
+		"--test-sim": await load("res://tests/sim.gd").new().run(self, a)
 		"--test-ice": ice()
 		"--test-tour": await load("res://tests/tour.gd").new().run(self, a)
 		"--test-guide": await guide_check(a[1] if a.size() > 1 else "")
@@ -353,6 +354,9 @@ func story(true_route := true) -> void:
 	log_state("END")
 	var lost := {}
 	for b in main.bot_battles: if b[1] == "lose": lost[str(b[0])] = lost.get(str(b[0]), 0) + 1
+	var eg := 0
+	for b in main.bot_battles: if b[1] == "win": for x in b[0]: eg += DB.enemy_gold(x)
+	print("enemy gold total ", eg)
 	print("battles ", main.bot_battles.size(), " losses ", lost)
 	for q in DB.QUESTS: if true_route and not G.f(DB.QUESTS[q][5]): bad("quest unfinished " + q)
 	# 저장/불러오기 왕복
@@ -408,7 +412,7 @@ func _push_path(w: World, b: World.Ent, goal: Vector2i) -> Variant:
 const CASES := [
 	["road", ["slime", "mushroom"], 1, 1, 1], ["forest1", ["mushroom", "mouse"], 3, 1, 1], ["forest2", ["bamboo", "larva"], 4, 1, 2], ["den", ["racoon", "racoon"], 5, 1, 2],
 	["B racoon", ["b_racoon"], 5, 2, 2], ["shrine", ["lantern", "spider"], 6, 2, 2], ["B bamboo", ["b_bamboo"], 7, 2, 2], ["dunes", ["mole", "lizard"], 9, 3, 2], ["ruins", ["skull", "eye"], 10, 3, 3], ["B cyclop", ["b_cyclop"], 12, 3, 3], ["E reptile", ["reptile"], 12, 3, 3],
-	["snow", ["axolot", "bluebat"], 13, 3, 3], ["B gangmu", ["b_gangmu"], 14, 3, 4], ["cave", ["slime3", "axolot"], 15, 4, 4], ["B ice", ["b_ice", "slime3", "slime3"], 16, 4, 4], ["E bear", ["bear"], 15, 4, 4],
+	["snow", ["axolot", "bluebat"], 13, 3, 3], ["B gangmu", ["b_gangmu"], 14, 3, 4], ["cave", ["slime3", "axolot"], 15, 4, 4], ["B ice", ["b_ice"], 16, 4, 4], ["E bear", ["bear"], 15, 4, 4],
 	["lava", ["cyclope", "flam"], 18, 4, 4], ["B redsam", ["b_redsam"], 19, 4, 5], ["B mask", ["b_mask"], 20, 4, 5], ["tower", ["skullblue", "shade"], 21, 4, 5], ["B tengu", ["b_tengu"], 23, 4, 5], ["B mumyeong", ["b_mumyeong"], 24, 4, 5], ["B flame", ["b_flame"], 25, 4, 6]]
 
 func balance(n: int) -> void:

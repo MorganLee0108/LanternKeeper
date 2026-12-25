@@ -57,9 +57,11 @@ func setup(m, troop: Array, opt := {}) -> void:
 		var i := units.size()
 		units.append({"side": 0, "id": h.id, "name": DB.HEROES[h.id].name, "h": h, "hp": h.hp, "mhp": G.stat(h, "hp"), "mp": h.mp, "mmp": G.stat(h, "mp"),
 			"atk": G.stat(h, "atk"), "mag": G.stat(h, "mag"), "def": G.stat(h, "def"), "res": G.stat(h, "res"), "spd": G.stat(h, "spd"), "elem": DB.HEROES[h.id].elem,
-			"st": {}, "bp": 1 + int(G.acc_val(h, "bp")) + (1 if opt.get("adv", false) else 0), "guard": false, "crit": 0.06 + G.acc_val(h, "crit"), "used": false,
+			"nx": _luck(), "sealed": "", "last": "", "st": {}, "bp": 1 + int(G.acc_val(h, "bp")) + (1 if opt.get("adv", false) else 0), "guard": false, "crit": 0.06 + G.acc_val(h, "crit"), "used": false,
 			"tex": load(DB.CH % DB.HEROES[h.id].spr), "pos": Vector2(366 + i * 14, 108 + i * (28 if G.party.size() < 4 else 25)), "off": Vector2.ZERO, "pose": -1, "dhp": float(h.hp), "hurt": 0.0, "broken": 0})
-	for id in troop: _add_enemy(id, mul)
+	for id in troop:
+		_add_enemy(id, mul)
+		if troop.size() == 1: for a in DB.ENEMIES[id].get("adds", []): _add_enemy(a, mul)
 	_place_enemies()
 	boss = opt.get("boss", false)
 	if opt.get("bless", false):
@@ -68,14 +70,14 @@ func setup(m, troop: Array, opt := {}) -> void:
 	if not fast: _make_bg(opt.get("bg", "forest"))
 
 func _add_enemy(id: String, mul: Array) -> Dictionary:
-	# 마지막 두 보스는 길고 거센 싸움이라 '어려움' 보정을 낮춘다
-	if G.settings.diff == 2 and id in ["b_mumyeong", "b_flame"]: mul = [1.08, 1.14] if id == "b_flame" else [1.15, 1.23]
 	var e: Dictionary = DB.ENEMIES[id]
+	if G.settings.diff == 2: mul = e.get("hard", mul)      # 우두머리마다 '어려움' 보정을 따로 둔다
 	var s: Array = DB.enemy_stats(id)
 	var hp := roundi(s[0] * mul[0])
 	var u := {"side": 1, "id": id, "name": e.name, "hp": hp, "mhp": hp, "mp": 999, "mmp": 999, "atk": roundi(s[1] * mul[1]), "mag": roundi(s[2] * mul[1]), "def": s[3], "res": s[4], "spd": s[5],
 		"elem": "blunt", "st": {}, "bp": 0, "guard": false, "crit": 0.04, "weak": e.weak.duplicate(), "sh": e.sh, "msh": e.sh, "broken": 0, "phase": 0, "sk": e.sk, "stolen": false,
-		"tex": DB.enemy_sheet(id), "fw": e.get("fw", 0), "pos": Vector2.ZERO, "off": Vector2.ZERO, "pose": -1, "dhp": float(hp), "hurt": 0.0, "used": false, "alpha": 1.0, "atk_t": -1.0}
+		"tex": DB.enemy_sheet(id), "fw": e.get("fw", 0), "pos": Vector2.ZERO, "off": Vector2.ZERO, "pose": -1, "dhp": float(hp), "hurt": 0.0, "used": false, "alpha": 1.0, "atk_t": -1.0,
+		"nx": _luck(), "plan": {}, "cd": DB.SIG.get(id, {}).get("cd", 1), "lift": 0.0, "loot": []}
 	# 같은 이름 구분
 	var n := 0
 	for x in units: if x.id == id: n += 1
@@ -160,6 +162,7 @@ func run() -> String:
 			next_order = _order(false)
 			await _turn(u)
 			_check()
+			next_order = _order(false)
 		# 라운드 종료
 		for u in units:
 			if u.broken > 0 and u.hp > 0:
@@ -169,11 +172,20 @@ func run() -> String:
 	await _finish()
 	return result
 
-func _spd(u) -> float: return u.spd * (1.35 if u.st.has("spdup") else 1.0) * (0.65 if u.st.has("spddn") else 1.0)
+## 큰 행동을 예고한 적은 다음 라운드의 맨 뒤로 간다: 모두가 대처할 차례를 한 번씩 얻는다
+func _spd(u) -> float: return u.spd * (1.35 if u.st.has("spdup") else 1.0) * (0.65 if u.st.has("spddn") else 1.0) * (0.01 if _winding(u) else 1.0)
+func _winding(u) -> bool: return u.side == 1 and (u.st.has("charge") or not u.plan.is_empty())
+func _luck() -> float: return randf_range(0.88, 1.12)
+
+## roll: 이번 라운드 순서를 확정한다. 아니면 다음 라운드의 예고(미리 굴려 둔 nx 를 쓰므로 실제와 같다)
 func _order(roll := true) -> Array:
-	var a := units.filter(func(u): return u.hp > 0 and u.broken == 0)
-	if roll: for u in a: u.ini = _spd(u) * randf_range(0.88, 1.12)
-	a.sort_custom(func(x, y): return x.get("ini", 0.0) > y.get("ini", 0.0))
+	if roll:
+		for u in units:
+			u.ini = _spd(u) * u.nx
+			u.nx = _luck()
+	var key := func(u): return u.ini if roll else _spd(u) * u.nx
+	var a := units.filter(func(u): return u.hp > 0 and u.broken <= (0 if roll else 1))
+	a.sort_custom(func(x, y): return key.call(x) > key.call(y))
 	return a
 
 func _check() -> void:
@@ -217,6 +229,10 @@ func _tick(u: Dictionary) -> void:
 # ---------------------------------------------------------------- 적 AI
 func enemy_act(u: Dictionary) -> Dictionary:
 	if u.st.has("charge"): return {"sk": "e_heavy", "t": alive(0)}
+	if not u.plan.is_empty(): return _plan_act(u)
+	if DB.SIG.has(u.id):
+		if u.cd <= 0 and (DB.SIG[u.id].get("mark", "") != "foe" or alive(1).size() > 1): return {"plan": DB.SIG[u.id]}
+		u.cd -= 1
 	var bag := []
 	for s in u.sk:
 		var ok := true
@@ -241,13 +257,112 @@ func enemy_act(u: Dictionary) -> Dictionary:
 	for f in foes: if f.st.has("taunt"): t = f
 	return {"sk": id, "t": [t]}
 
+# ---------------------------------------------------------------- 우두머리의 예고 행동 (DB.SIG)
+## 예고: 이번 차례에는 준비만 하고, 다음 차례에 실행한다
+func _telegraph(u: Dictionary, sig: Dictionary) -> void:
+	u.plan = {"n": 0, "ti": -1}
+	if sig.get("mark", "") == "ally":
+		var c := alive(0)
+		var fit := c.filter(func(x): return x.hp >= x.mhp * 0.4)
+		u.plan.ti = units.find((fit if fit.size() > 0 else c).pick_random())
+	elif sig.get("mark", "") == "foe":
+		u.plan.ti = units.find(alive(1).filter(func(x): return not is_same(x, u))[0])
+	show_msg(sig.say)
+	snd("strange")
+	fx(u, "circle_o")
+	if sig.has("lift") and not fast: create_tween().tween_method(_rise.bind(u), 0.0, 16.0, 0.3)
+	await wait(0.8)
+
+func _rise(k: float, u: Dictionary) -> void: u.lift = k if not u.plan.is_empty() else 0.0
+
+func _plan_target(u: Dictionary):
+	if DB.SIG[u.id].get("mark", "") == "ally":
+		for f in alive(0): if f.st.has("taunt"): return f
+	var t = units[u.plan.ti] if u.plan.ti >= 0 else null
+	if t != null and t.hp > 0: return t
+	if DB.SIG[u.id].get("mark", "") == "ally" and alive(0).size() > 0: return alive(0)[0]
+	return null
+
+func _plan_act(u: Dictionary) -> Dictionary:
+	var sig: Dictionary = DB.SIG[u.id]
+	var act := {"sk": sig.sk, "t": alive(0)}
+	match sig.get("mark", ""):
+		"ally": act.t = [_plan_target(u)]
+		"foe":
+			act.prey = _plan_target(u)
+			act.t = [u]
+	_drop_plan(u)
+	return act
+
+func _drop_plan(u: Dictionary, cd := 2) -> void:
+	u.plan = {}
+	u.lift = 0.0
+	u.cd = cd
+
+## 약점으로 예고를 끊는다
+func _interrupt(t: Dictionary, e: String) -> void:
+	if t.side != 1 or t.plan.is_empty(): return
+	var sig: Dictionary = DB.SIG[t.id]
+	if not sig.has("by") or not (sig.by.is_empty() or e in sig.by): return
+	t.plan.n += 1
+	if t.plan.n < sig.need: return
+	_drop_plan(t)
+	snd("break")
+	pop(t, "끊었다!", UI.GOLD, true)
+	shake_t = 0.2
+	await wait(0.3)
+
+## 예고 행동이 맞았을 때의 특별한 효과. 방어하면 막는다
+func _sig_hit(u: Dictionary, t: Dictionary, id: String) -> void:
+	if t.hp <= 0 or not id in ["s_snatch", "s_seal", "s_snuff"]: return
+	if t.guard:
+		pop(t, "막아냈다!", UI.BLUE)
+		return
+	match id:
+		"s_snatch":
+			var l := G.items.keys().filter(func(k): return DB.ITEMS[k].type == "use")
+			if l.is_empty(): return
+			var it: String = l.pick_random()
+			G.add_item(it, -1)
+			u.loot.append(it)
+			await banner("%s 하나를 빼앗겼다! 무너뜨리면 되찾는다" % DB.ITEMS[it].name, 1.0)
+		"s_seal":
+			var s: String = t.last if t.last != "" else t.h.skills.pick_random()
+			t.sealed = s
+			add_status(t, "seal", 2)
+			await banner("%s의 '%s' 봉인!" % [t.name, DB.SKILLS[s].name], 0.9)
+		"s_snuff":
+			if t.bp > 0: pop(t, "불씨 -%d" % mini(2, t.bp), UI.GOLD)
+			t.bp = maxi(0, t.bp - 2)
+
+func _give_back(t: Dictionary) -> void:
+	if t.side != 1 or t.loot.is_empty(): return
+	for i in t.loot: G.add_item(i)
+	var s := ", ".join(t.loot.map(func(i): return DB.ITEMS[i].name))
+	t.loot = []
+	await banner("빼앗긴 %s 되찾았다!" % s, 0.8)
+
+func _sealed(u: Dictionary, s: String) -> bool: return u.st.has("seal") and u.sealed == s
+
+## 곧 닥칠 큰 공격이 u 를 노리는가
+func _threat(u: Dictionary) -> bool:
+	for e in alive(1):
+		if e.broken > 0: continue
+		if e.st.has("charge"): return true
+		if e.plan.is_empty(): continue
+		match DB.SIG[e.id].get("mark", ""):
+			"ally": if is_same(_plan_target(e), u): return true
+			"": return true
+	return false
+
 # ---------------------------------------------------------------- 자동 전투 판단 (시뮬레이션/자동 진행)
 func auto_act(u: Dictionary) -> Dictionary:
 	var al := alive(0)
 	var en := alive(1)
 	var low := al.filter(func(x): return x.hp < x.mhp * 0.45)
 	var dead := units.filter(func(x): return x.side == 0 and x.hp <= 0)
-	var can := func(s): return u.h.skills.has(s) and u.mp >= DB.SKILLS[s].mp
+	var can := func(s): return u.h.skills.has(s) and u.mp >= DB.SKILLS[s].mp and not _sealed(u, s)
+	if u.hp < u.mhp * 0.6 and _threat(u): return {"sk": "guard"}
 	if dead.size() > 0:
 		if can.call("revive"): return {"sk": "revive", "t": [dead[0]]}
 		if G.has_item("revive_i"): return {"item": "revive_i", "t": [dead[0]]}
@@ -263,7 +378,8 @@ func auto_act(u: Dictionary) -> Dictionary:
 	var bv := -1.0
 	for s in ["attack"] + u.h.skills:
 		var sk: Dictionary = DB.SKILLS[s]
-		if not sk.kind in ["phys", "mag"] or u.mp < sk.mp or sk.has("recoil"): continue
+		if not sk.kind in ["phys", "mag"] or u.mp < sk.mp or _sealed(u, s): continue
+		if sk.has("recoil") and u.hp < u.mhp * 0.6: continue
 		for t in (en if sk.tgt == "one" else [en[0]]):
 			var ts: Array = en if sk.tgt == "all" else [t]
 			var v := 0.0
@@ -271,7 +387,7 @@ func auto_act(u: Dictionary) -> Dictionary:
 				var dmg: float = _raw(u, x, sk, 0) * sk.get("hits", 1)
 				if _elem(u, sk) in x.weak: dmg += x.mhp * 0.05 * sk.get("hits", 1) if x.broken == 0 else 0.0
 				v += minf(dmg, x.hp * 1.05) + (x.mhp * 0.1 if dmg >= x.hp else 0.0)
-			v -= sk.mp * (1.2 + u.mhp * 0.004)
+			v -= sk.mp * (1.2 + u.mhp * 0.004) + u.mhp * sk.get("recoil", 0.0)
 			if v > bv:
 				bv = v
 				best = {"sk": s, "t": ts}
@@ -296,6 +412,8 @@ func _raw(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int) -> float:
 	var p: float = sk.pow
 	if boost > 0 and sk != DB.SKILLS.attack: p *= 1.0 + 0.5 * boost
 	var v := p * a * a / (a + d)
+	# '내 뒤로': 전체 공격은 앞에 선 이가 일부를 막아 준다
+	if t.side == 0 and sk.tgt == "all" and not t.st.has("taunt") and alive(0).any(func(x): return x.st.has("taunt")): v *= 0.75
 	if t.side == 1:
 		if _elem(u, sk) in t.weak: v *= 1.35
 		if t.broken > 0: v *= 1.7
@@ -315,7 +433,7 @@ func pop(u: Dictionary, s: String, col: Color, big := false) -> void:
 	if fast: return
 	var n := 0
 	for p in pops: if p.u == u and p.t < 0.35: n += 1
-	pops.append({"u": u, "s": s, "c": col, "t": 0.0, "big": big, "dy": n * 11, "dx": randf_range(-6, 6)})
+	pops.append({"u": u, "s": s, "c": col, "t": 0.0, "big": big, "dy": n * 17, "dx": randf_range(-6, 6)})
 
 func add_status(t: Dictionary, s: String, n: int) -> void:
 	if t.side == 0 and G.immune(t.h, s):
@@ -326,7 +444,7 @@ func add_status(t: Dictionary, s: String, n: int) -> void:
 		t.st.erase(DB.OPP[s])
 		return
 	t.st[s] = maxi(t.st.get(s, 0), n)
-	pop(t, DB.STATUS[s][0], DB.STATUS[s][1])
+	if t.side == 1: pop(t, DB.STATUS[s][0], DB.STATUS[s][1])      # 아군은 몸 옆에 바로 표시된다
 
 # ---------------------------------------------------------------- 행동 실행
 func exec(u: Dictionary, act: Dictionary) -> void:
@@ -346,8 +464,15 @@ func exec(u: Dictionary, act: Dictionary) -> void:
 	if act.has("item"):
 		await _use_item(u, act)
 		return
+	if act.has("plan"):
+		await _telegraph(u, act.plan)
+		return
+	if act.has("prey") and act.prey == null:
+		await banner("삼킬 새끼가 없어 허둥댄다!", 0.8)
+		return
 	var sk: Dictionary = DB.SKILLS[act.sk]
 	var boost: int = act.get("boost", 0)
+	if u.side == 0 and act.sk != "attack": u.last = act.sk
 	u.mp -= sk.mp
 	u.bp -= boost
 	if boost > 0:
@@ -381,6 +506,10 @@ func exec(u: Dictionary, act: Dictionary) -> void:
 		await wait(0.2 if hits > 1 else 0.28)
 		for t in live: await _apply(u, t, sk, boost, act.sk)
 		await wait(0.18 if hits > 1 else 0.25)
+	if act.has("prey"):
+		act.prey.hp = 0
+		await _die(act.prey)
+	if sk.has("mend"): _heal(u, roundi(u.mhp * sk.mend))
 	if sk.has("recoil"):
 		_hurt(u, mini(u.hp - 1, roundi(u.mhp * sk.recoil)), UI.RED)
 	if not fast:
@@ -406,7 +535,8 @@ func _apply(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int, id: String
 			var v := _raw(u, t, sk, boost) * randf_range(0.93, 1.07)
 			var crit: bool = randf() < u.crit + sk.get("crit", 0.0)
 			if crit: v *= 1.5
-			if u.side == 1 and id == "e_heavy": v *= 1.15
+			# 예고한 큰 공격: 대처하지 못해도 한 방에 쓰러지지는 않게 한도를 둔다
+			if u.side == 1 and (id == "e_heavy" or id.begins_with("s_")): v = minf(v, t.mhp * (0.75 if G.settings.diff == 2 else 0.6) * (0.5 if t.guard else 1.0))
 			var weak: bool = t.side == 1 and e in t.weak
 			var n := maxi(1, roundi(v))
 			if u.side == 0: stats.dmg += n
@@ -414,26 +544,13 @@ func _apply(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int, id: String
 			if crit: pop(t, "치명타!", UI.GOLD)
 			snd("weak" if weak else ("hurt" if t.side == 0 else "hit"))
 			if t.side == 0 or crit: shake_t = 0.16
-			if weak:
-				_learn(t, e)
-				if t.broken == 0 and t.hp > 0:
-					t.sh -= 1
-					if t.sh <= 0:
-						t.sh = 0
-						t.broken = 2
-						t.st.erase("charge")
-						order.erase(t)
-						snd("break")
-						fx(t, "circle_s")
-						flash = Color(1, 1, 1, 0.55)
-						pop(t, "무너짐!", Color("ffb347"), true)
-						shake_t = 0.3
-						await wait(0.45)
+			if weak: await _weak_hit(t, e)
 			elif t.side == 1 and u.side == 0: _learn(t, "")
 			if sk.has("drain"): _heal(u, roundi(n * sk.drain))
 			if sk.has("add") and t.hp > 0:
 				for s in sk.add: if randf() < sk.get("chance", 1.0): add_status(t, s, sk.add[s])
 			if sk.has("steal"): await _steal(t)
+			if u.side == 1: await _sig_hit(u, t, id)
 		"heal":
 			if sk.tgt == "dead":
 				if t.hp <= 0:
@@ -445,6 +562,27 @@ func _apply(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int, id: String
 			if sk.has("cure"): for s in DB.BAD: t.st.erase(s)
 		"buff":
 			for s in sk.add: add_status(t, s, sk.add[s] + (boost if s != "charge" else 0))
+
+## 약점을 맞혔을 때: 방패를 깎고, 다 깎이면 무너뜨리고, 예고를 끊는다 (기술과 도구가 함께 쓴다)
+func _weak_hit(t: Dictionary, e: String) -> void:
+	_learn(t, e)
+	if t.broken > 0 or t.hp <= 0: return
+	t.sh = maxi(0, t.sh - (2 if not t.plan.is_empty() and DB.SIG[t.id].has("open") else 1))
+	if t.sh == 0: await _break(t)
+	else: await _interrupt(t, e)
+
+func _break(t: Dictionary) -> void:
+	t.broken = 2
+	t.st.erase("charge")
+	_drop_plan(t)
+	order.erase(t)
+	snd("break")
+	fx(t, "circle_s")
+	flash = Color(1, 1, 1, 0.55)
+	pop(t, "무너짐!", Color("ffb347"), true)
+	shake_t = 0.3
+	await wait(0.45)
+	await _give_back(t)
 
 func _learn(t: Dictionary, e: String) -> void:
 	if e == "" or fast: return
@@ -473,13 +611,7 @@ func _use_item(u: Dictionary, act: Dictionary) -> void:
 			var w: bool = t.side == 1 and it.elem in t.weak
 			_hurt(t, roundi(it.dmg * (1.35 if w else 1.0) * (1.7 if t.broken > 0 else 1.0)), Color("ffe27a") if w else UI.INK, w)
 			snd("explosion")
-			if w and t.broken == 0:
-				_learn(t, it.elem)
-				t.sh = maxi(0, t.sh - 1)
-				if t.sh == 0:
-					t.broken = 2
-					order.erase(t)
-					pop(t, "무너짐!", Color("ffb347"), true)
+			if w: await _weak_hit(t, it.elem)
 			continue
 		if it.has("revive") and t.hp <= 0:
 			t.hp = roundi(t.mhp * it.revive)
@@ -505,6 +637,8 @@ func _die(t: Dictionary) -> void:
 	t.st = {}
 	order.erase(t)
 	if t.side == 1:
+		_drop_plan(t)
+		await _give_back(t)
 		snd("die")
 		fx(t, "smoke")
 		if not fast:
@@ -520,8 +654,8 @@ func _phases() -> void:
 			u.phase += 1
 			u.sk = p.sk
 			u.msh += p.get("sh", 0)
-			u.sh = u.msh
-			u.broken = 0
+			u.sh = u.msh      # 무너진 동안 모습이 바뀌어도 무너짐은 끝까지 이어진다
+			_drop_plan(u, 1)
 			for s in DB.BAD: u.st.erase(s)
 			if p.has("weak"):
 				u.weak = p.weak.duplicate()
@@ -683,6 +817,10 @@ func _pick_skill(u: Dictionary, boost: int) -> Dictionary:
 		elif G.hit("ok"):
 			var s: String = list[i]
 			last_menu[u.id + "s"] = i
+			if _sealed(u, s):
+				Snd.sfx("deny")
+				show_msg("봉인되어 쓸 수 없다 (%d차례)" % u.st.seal)
+				continue
 			if u.mp < DB.SKILLS[s].mp:
 				Snd.sfx("deny")
 				show_msg("기력이 부족하다")
@@ -731,7 +869,8 @@ func _pick_target(u: Dictionary, tgt: String, act: Dictionary) -> Dictionary:
 	if tgt == "ally":
 		for k in pool.size(): if float(pool[k].hp) / pool[k].mhp < float(pool[i].hp) / pool[i].mhp: i = k
 	elif tgt == "one" and act.has("sk"):
-		for k in pool.size(): if pool[k].id in last_menu.get("t", "") or pool[k].broken > 0: i = k
+		for k in pool.size(): if pool[k].broken > 0: i = k
+		for k in pool.size(): if is_same(pool[k], last_menu.get("t")): i = k
 	while true:
 		targets = pool if multi else [pool[i]]
 		menu = {"mode": "target", "t": targets, "act": act, "u": u}
@@ -744,7 +883,7 @@ func _pick_target(u: Dictionary, tgt: String, act: Dictionary) -> Dictionary:
 			return {}
 		elif G.hit("ok"):
 			act.t = targets
-			if tgt == "one": last_menu.t = targets[0].id
+			if tgt == "one": last_menu.t = targets[0]
 			targets = []
 			return act
 	return {}
@@ -773,10 +912,12 @@ func _height(u: Dictionary) -> float:
 	if u.fw == 0: return 48.0 if DB.ENEMIES[u.id].has("char") or DB.ENEMIES[u.id].has("elite") else 32.0
 	return minf(u.tex.get_height() * 2.0, 118.0)
 
-func _center(u: Dictionary) -> Vector2: return u.pos + u.off + Vector2(0, -_height(u) * 0.45)
+func _center(u: Dictionary) -> Vector2: return u.pos + u.off + Vector2(0, -_height(u) * 0.45 - u.get("lift", 0.0))
 
 func _draw() -> void:
-	if bg: draw_texture(bg, Vector2.ZERO)
+	if bg:
+		if position != Vector2.ZERO: draw_texture(bg, -position)      # 흔들릴 때 가장자리로 뒤의 들판이 비치지 않게
+		draw_texture(bg, Vector2.ZERO)
 	var us := units.duplicate()
 	us.sort_custom(func(a, b): return a.pos.y < b.pos.y)
 	for u in us: _draw_unit(u)
@@ -786,6 +927,8 @@ func _draw() -> void:
 		var sz: Vector2 = Vector2(f.fw, fh) * f.s
 		draw_texture_rect_region(f.tex, Rect2((_center(f.u) - sz / 2).round(), sz), Rect2(n * f.fw, 0, f.fw, fh))
 	for u in units: if u.side == 1 and u.hp > 0: _draw_enemy_info(u)
+	for u in units: if u.hp > 0: _draw_status(u)
+	var planned := _draw_plans()
 	for p in pops:
 		var k: float = p.t / 0.95
 		var y: float = -14.0 * (1.0 - pow(1.0 - minf(1, k * 2.4), 3)) - p.dy
@@ -800,8 +943,9 @@ func _draw() -> void:
 	_draw_panels()
 	if msg_t > 0 and say_text == "":
 		var w := UI.width(msg, UI.bold()) + 36
-		UI.panel(self, Rect2((480 - w) / 2, 30, w, 21))
-		UI.text(self, Vector2(0, 35), msg, UI.INK, 1, 480, UI.bold())
+		var my := 56 if planned else 30
+		UI.panel(self, Rect2((480 - w) / 2, my, w, 21))
+		UI.text(self, Vector2(0, my + 5), msg, UI.INK, 1, 480, UI.bold())
 	if say_text != "":
 		UI.panel(self, Rect2(60, 24, 360, 44))
 		UI.text(self, Vector2(74, 30), say_who, UI.GOLD, 0, 0, UI.bold())
@@ -834,6 +978,7 @@ func _draw_unit(u: Dictionary) -> void:
 	draw_set_transform(p, 0, Vector2(1, 0.35))
 	draw_circle(Vector2.ZERO, rx, Color(0, 0, 0, 0.32 * m.a))
 	draw_set_transform(Vector2.ZERO)
+	p.y -= roundf(u.get("lift", 0.0))
 	if u.side == 0:
 		var row := 0
 		var col := 2
@@ -864,12 +1009,65 @@ func _draw_unit(u: Dictionary) -> void:
 		var n: int = tx.get_width() / u.fw
 		var sz := Vector2(u.fw, tx.get_height())
 		draw_texture_rect_region(tx, Rect2(p + Vector2(-sz.x, -sz.y * 2 + 8), sz * 2), Rect2((fr % n) * u.fw, 0, sz.x, sz.y), m)
-	# 상태이상
-	var sx := p.x - 16
-	for s in u.st:
-		if s == "regen" and u.st[s] > 50: continue
-		UI.text(self, Vector2(sx, p.y - _height(u) - 14 if u.side == 1 else p.y + 1), DB.STATUS[s][0], DB.STATUS[s][1], 0, 0, UI.small())
-		sx += UI.width(DB.STATUS[s][0], UI.small()) + 2
+## 상태와 남은 차례 수. 아군은 몸 오른쪽, 작은 적은 머리 위, 큰 우두머리는 약점 칸 옆
+func _draw_status(u: Dictionary) -> void:
+	var l: Array = u.st.keys().filter(func(s): return s != "charge" and u.st[s] <= 50)
+	if l.is_empty(): return
+	var x0: float = u.pos.x + 17
+	var y: float = u.pos.y - 27
+	var x1 := 479.0
+	var dy := 11
+	if u.side == 1:
+		x0 = roundf(clampf(u.pos.x - 26, 2, 424))
+		x1 = x0 + 54
+		y = u.pos.y - _height(u) - 13
+		dy = -11
+		if u.fw > 0:
+			x0 = roundf(u.pos.x + (17 + u.weak.size() * 13) / 2.0 + 3)
+			x1 = x0 + 84
+			y = u.pos.y + 4
+			dy = 11
+	var x := x0
+	var row := 0
+	for s in l:
+		var tx: String = DB.STATUS[s][0] + str(u.st[s])
+		var w := UI.width(tx, UI.small()) + 2
+		if x + w > x1:
+			if row == 1: return      # 두 줄까지
+			row = 1
+			x = x0
+		draw_rect(Rect2(x - 1, y + row * dy, w, 10), Color(0.05, 0.04, 0.09, 0.72))
+		UI.text(self, Vector2(x, y + row * dy), tx, DB.STATUS[s][1], 0, 0, UI.small())
+		x += w
+
+## 다음에 올 큰 행동을 우두머리 옆에 계속 띄운다. 무엇이 오고 어떻게 막는지
+func _draw_plans() -> bool:
+	for u in units:
+		if not (u.side == 1 and u.hp > 0 and _winding(u)): continue
+		var a := "힘 모으기"
+		var b := "방어하면 피해 절반"
+		if not u.plan.is_empty():
+			var sig: Dictionary = DB.SIG[u.id]
+			a = DB.SKILLS[sig.sk].name
+			b = sig.hint % [u.plan.n, sig.need] if sig.get("need", 1) > 1 else sig.hint
+			var t = _plan_target(u)
+			if t != null:
+				a += " ▶ " + t.name
+				var r := _box(t).grow(2)
+				UI.bracket(self, r, Color("ff8a3c"))
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.006)
+		var w: float = maxf(UI.width(a, UI.bold()), UI.width(b, UI.small())) + 30
+		var x: float = clampf(u.pos.x + 78, 2, 478 - w)
+		var red := Color("ff5a48").lerp(Color("ffb07a"), pulse)
+		draw_rect(Rect2(x - 1, 28, w + 2, 27), red)
+		draw_rect(Rect2(x, 29, w, 25), Color("1c0f18"))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 1, 40), Vector2(x - 1, 50), Vector2(x - 9, 52)]), red)
+		draw_circle(Vector2(x + 12, 41), 8, red)
+		UI.text(self, Vector2(x + 4, 36), "!", Color("1c0f18"), 1, 16, UI.bold(), false)
+		UI.text(self, Vector2(x + 24, 31), a, Color("ffd9b0"), 0, 0, UI.bold())
+		UI.text(self, Vector2(x + 24, 43), b, UI.INK, 0, 0, UI.small())
+		return true
+	return false
 
 func _draw_enemy_info(u: Dictionary) -> void:
 	var n: int = u.weak.size()
@@ -885,6 +1083,7 @@ func _box(u: Dictionary) -> Rect2:
 	var p: Vector2 = (u.pos + u.off).round()
 	if u.side == 0: return Rect2(p + Vector2(-17 + _step_x(u), -32), Vector2(34, 36))
 	var h := _height(u)
+	p.y -= u.lift
 	var w: float = 40.0 if u.fw == 0 else minf(150, u.fw * 2 + 6)
 	return Rect2(p + Vector2(-w / 2, -h), Vector2(w, h + 4))
 
@@ -999,13 +1198,14 @@ func _draw_panels() -> void:
 				if i == menu.i: UI.cursor(self, Rect2(x, y - 1, 104, 14))
 				if mode == "skill":
 					var s: Dictionary = DB.SKILLS[l[i]]
-					var ok: bool = menu.u.mp >= s.mp
+					var sealed := _sealed(menu.u, l[i])
+					var ok: bool = menu.u.mp >= s.mp and not sealed
 					if s.kind in ["phys", "mag"]: draw_rect(Rect2(x + 4, y + 3, 5, 6), DB.ELEM_COL[_elem(menu.u, s)])
 					elif s.kind == "heal": draw_rect(Rect2(x + 4, y + 3, 5, 6), UI.GREEN)
 					else: draw_rect(Rect2(x + 4, y + 3, 5, 6), UI.BLUE)
 					UI.text(self, Vector2(x + 12, y), s.name, UI.INK if ok else UI.DIM)
-					UI.text(self, Vector2(x + 60, y + 1), str(s.mp), UI.BLUE if ok else UI.DIM, 2, 41, UI.small())
-					if s.kind in ["phys", "mag"] and _known(_elem(menu.u, s), alive(1)):
+					UI.text(self, Vector2(x + 60, y + 1), "봉인" if sealed else str(s.mp), UI.RED if sealed else (UI.BLUE if ok else UI.DIM), 2, 41, UI.small())
+					if not sealed and s.kind in ["phys", "mag"] and _known(_elem(menu.u, s), alive(1)):
 						draw_colored_polygon(PackedVector2Array([Vector2(x + 79, y + 10), Vector2(x + 87, y + 10), Vector2(x + 83, y + 3)]), UI.GREEN)
 				else:
 					UI.icon(self, DB.ITEMS[l[i]].icon, Rect2(x + 3, y - 1, 14, 14))

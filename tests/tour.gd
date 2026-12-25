@@ -599,3 +599,97 @@ func ends() -> void:
 	G.load_settings()
 	print("after ending: ends ", G.settings.ends, " titled ", t.titled)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.user_dir + "settings.cfg"))
+
+## 우두머리의 예고 행동: 예고가 떠 있는 화면과 실행 화면. 사용: --test-tour <폴더> sigs <우두머리 번호>
+func sigs() -> void:
+	G.settings.tut = false
+	var a := OS.get_cmdline_user_args()
+	var ids: Array = DB.SIG.keys()
+	if a.size() > 3: ids = [ids[int(a[3])]]
+	for id in ids:
+		var lv: int = DB.ENEMIES[id].lv
+		await start([id], ["haesol", "duri", "yeonhwa", "gangmu"], lv, {"boss": true, "bg": ["den", "shrine", "ruins", "snow", "snow", "ash", "ash", "tower", "tower", "ash"][DB.SIG.keys().find(id)]})
+		await turn()
+		var b: Battle = main.battle_node
+		var e: Dictionary = b.units[4]
+		G.known_weak[id] = e.weak.duplicate()
+		await b._telegraph(e, DB.SIG[id])
+		await sec(0.5)
+		await snap(id + "_plan")
+		b.exec(e, b._plan_act(e))
+		for i in 4:
+			await sec(0.35)
+			await snap(id + "_act%d" % i)
+		await sec(1.5)
+		await snap(id + "_after")
+		main.battle_node.queue_free()
+		main.battle_node = null
+		await sec(0.2)
+
+## 상태가 가득할 때: 우두머리, 적 넷, 봉인된 기술창, 예고 중 대상 고르기, 흔들림과 무너짐
+func full() -> void:
+	G.settings.tut = false
+	await start(["b_tengu"], ["haesol", "duri", "yeonhwa", "gangmu"], 24, {"boss": true, "bg": "tower"})
+	await turn()
+	var b: Battle = main.battle_node
+	var e: Dictionary = b.units[4]
+	load_status(b)
+	e.st = {"defdn": 3, "burn": 2, "spddn": 2, "atkup": 3, "defup": 2}
+	G.known_weak["b_tengu"] = e.weak.duplicate()
+	await b._telegraph(e, DB.SIG.b_tengu)
+	await sec(0.6); await snap("boss_status")
+	b.cur.sealed = b.cur.h.skills[1]
+	await key("down"); await key("ok"); await snap("sealed")
+	await key("right"); await key("ok", 0.1); await snap("sealed_deny")
+	await sec(1.2); await key("back"); await key("up"); await key("ok"); await snap("target_with_plan")
+	await key("back")
+	e.sh = 1
+	b._apply(b.units[3], e, DB.SKILLS.pierce_thrust, 0, "pierce_thrust")
+	await sec(0.1); await snap("break")
+	await sec(0.35); await snap("break2")
+	main.battle_node.queue_free()
+	await sec(0.2)
+	await start(["slime3", "axolot", "bluebat", "slime3"], ["haesol", "duri", "yeonhwa", "gangmu"], 16, {"bg": "snow"})
+	await turn()
+	b = main.battle_node
+	load_status(b)
+	for u in b.units: if u.side == 1: u.st = {"burn": 3, "defdn": 4, "spddn": 2, "atkdn": 3}
+	await snap("four_status")
+	await key("ok"); await snap("four_target")
+	await key("back")
+	await hero("gangmu")
+	await key("down"); await key("ok"); await key("right"); await snap("taunt_desc")
+	main.battle_node.queue_free()
+	await sec(0.2)
+	await start(["b_bamboo"], ["haesol", "duri"], 9, {"boss": true, "bg": "shrine"})
+	await turn()
+	b = main.battle_node
+	await b.exec(b.units[2], {"sk": "e_charge", "t": [b.units[2]]})
+	await sec(1.0); await snap("charge")
+
+func load_status(b: Battle) -> void:
+	for u in b.units: if u.side == 0: u.st = {"atkup": 4, "defup": 3, "regen": 5, "burn": 2, "spddn": 2, "seal": 2}
+
+## 로봇이 실제 키로 싸운다: 새 예고 행동과 봉인에도 멈추지 않는지. --test-tour <폴더> robot <우두머리 번호>
+func robot() -> void:
+	G.settings.tut = false
+	var id: String = DB.SIG.keys()[int(OS.get_cmdline_user_args()[3])]
+	var r = load("res://tests/robot.gd").new()
+	r.t = t
+	r.main = main
+	await start([id], ["haesol", "duri", "yeonhwa", "gangmu"], maxi(8, DB.ENEMIES[id].lv - 1), {"boss": true})
+	while main.battle_node == null: await t.get_tree().process_frame
+	var b: Battle = main.battle_node
+	Engine.time_scale = 4.0
+	var plans := 0
+	var had := false
+	for i in 60000:
+		await t.get_tree().process_frame
+		if b.result != "": break
+		r.tick()
+		var on: bool = not b.units[4].plan.is_empty()
+		if on and not had: plans += 1
+		had = on
+	Engine.time_scale = 1.0
+	print("robot ", id, " result=", b.result, " rounds=", b.rnd, " plans=", plans)
+	if b.result == "": t.bad("robot stuck " + id)
