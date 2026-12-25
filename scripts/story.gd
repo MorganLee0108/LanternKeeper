@@ -86,7 +86,7 @@ func intro() -> void:
 	m.unspawn(hb)
 	Snd.sfx("door")
 	obj("광장의 등불 앞에서 무진 할아버지를 만나자.")
-	m.tip("이동 방향키  ·  말 걸기/조사 Z  ·  메뉴 X  ·  달리기 Shift")
+	if not G.settings.tut: m.tip("이동 방향키  ·  말 걸기/조사 Z  ·  메뉴 X  ·  달리기 Shift")
 
 func ev_home_shelf(_e) -> void:
 	if f("truth"):
@@ -329,7 +329,7 @@ func ev_boss_racoon(_e) -> void:
 		await m.quest("honey")
 	elif G.has_item("honey"):
 		await s("boss_racoon", "킁킁... 그 냄새는! 산꿀이지!")
-		if await m.choice(["산꿀을 준다", "아깝다"]) == 0:
+		if await m.choice(["산꿀을 준다", "아깝다"], 1) == 0:
 			G.add_item("honey", -1)
 			await s("boss_racoon", "꿀꺽꿀꺽... 크하! 아, 생각났다. 달수! 우리한테 재주넘기를 가르쳐 준 영감이야.")
 			await s("boss_racoon", "어느 해 등불제 다음 날부터 안 왔어. 너구리들만 매일 기다렸지. 사람들은 아무도 모르더라고.")
@@ -554,7 +554,7 @@ func ev_elite1(e) -> void: await elite(e, "hunt1_kill", "모래왕 도마뱀이 
 func ev_elite2(e) -> void: await elite(e, "hunt2_kill", "설원의 폭군이 으르렁거린다. 무척 강해 보인다.", ["bear"])
 func elite(_e, flag: String, txt: String, troop: Array) -> void:
 	await s("sys", txt)
-	if await m.choice(["싸운다", "물러난다"]) == 0:
+	if await m.choice(["싸운다", "물러난다"], 1) == 0:
 		await m.battle(troop, {"boss": true, "music": "boss"})
 		setf(flag)
 		m.world.refresh()
@@ -1016,7 +1016,7 @@ func quiz(n: int, q: String, opts: Array, ans: int) -> void:
 	else:
 		Snd.sfx("deny")
 		await s("sys", "'잊었구나.' 석상이 차갑게 중얼거린다.")
-		if await m.choice(["덤벼드는 그림자와 싸운다", "물러난다"]) == 0: await m.battle(["shade", "shade"], {})
+		if await m.choice(["덤벼드는 그림자와 싸운다", "물러난다"], 1) == 0: await m.battle(["shade", "shade"], {})
 		m.resume_music()
 func ev_quiz1(_e) -> void: await quiz(1, "'물장수의 딸, 웃으면 보조개가 하나만 파이던 아이의 이름은?'", ["소희", "모래", "고운", "나래"], 1)
 func ev_quiz2(_e) -> void: await quiz(2, "'자장가의 뒷소절을 태운 설원의 등불은, 누구를 데려갔는가?'", ["화롯가 여인", "강무", "아무도 데려가지 않았다", "한별"], 2)
@@ -1036,7 +1036,7 @@ func ev_final_boss(_e) -> void:
 	var v: Actor = a("mumyeong")
 	if not f("final_talk"):
 		await s("sys", "이 앞에서 마지막 싸움이 시작된다. (이름패 %d / 12)" % G.tags.size())
-		if await m.choice(["앞으로 나아간다", "아직 준비가 필요하다"]) == 1:
+		if await m.choice(["앞으로 나아간다", "아직 준비가 필요하다"], 1) == 1:
 			m.world.place(m.world.mark("Z") + Vector2(24, 0), 1)
 			return
 	setf("final_talk")

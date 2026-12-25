@@ -141,7 +141,7 @@ func _draw() -> void:
 	if picking:
 		if sure:
 			UI.panel(self, Rect2(246, 200, 220, 60), 1.0, true)
-			UI.text(self, Vector2(256, 207), "다시 살 수 없습니다. 한 번 더 누르면 팝니다.", UI.RED, 0, 0, UI.small())
+			UI.text(self, Vector2(256, 207), "다시 못 삽니다. 한 번 더 누르면 팝니다.", UI.RED, 0, 0, UI.small())
 		else: UI.panel(self, Rect2(246, 220, 220, 40), 1.0, true)
 		UI.text(self, Vector2(256, 227), "몇 개?  ◀ %d ▶" % n, UI.INK, 0, 0, UI.bold())
 		UI.text(self, Vector2(340, 227), "합계 %d냥" % (price(list[i]) * n), UI.GOLD, 2, 116)
