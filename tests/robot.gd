@@ -532,3 +532,20 @@ func blocks(w: World) -> void:
 	elif w.player.position.distance_to(w.feet(c)) > 3.5 and move_dir != KEY[D4.find(dv)]:
 		if not center(w, c): press(KEY[D4.find(dv)])
 	else: press(KEY[D4.find(dv)])
+
+## 나가기 선택창 하이라이트 확인용 캡처
+func exit_test(tests: Node, out: String) -> void:
+	t = tests
+	main = t.main
+	G.bot = false
+	G.new_game()
+	main.load_map("yeoul")
+	main.world.spawn_at("H")
+	main.fader.color.a = 0
+	await key("menu")
+	await key("up")
+	await key("ok")
+	await key("down")
+	await key("down")
+	await RenderingServer.frame_post_draw
+	t.get_viewport().get_texture().get_image().save_png(out)

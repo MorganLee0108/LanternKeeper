@@ -24,6 +24,8 @@ func _ready() -> void:
 		"--test-shots": await shots(a[1])
 		"--test-time": timing()
 		"--test-ice": ice()
+		"--test-guide": await guide_check(a[1] if a.size() > 1 else "")
+		"--test-exit": await load("res://tests/robot.gd").new().exit_test(self, a[1])
 		"--test-resume": await load("res://tests/robot.gd").new().resume_test(self)
 		"--test-play": await load("res://tests/robot.gd").new().play(self, a)
 	print("DONE fails=", fails)
@@ -580,3 +582,80 @@ func ice() -> void:
 			for e in w.ents: if e.on and e.d.t != "enemy" and not touch(w, e, r): miss[e.uid] = miss.get(e.uid, []) + [c]
 		print(id, " cells ", all.size())
 		for k in miss: bad("%s unreachable from %d cells e.g. %s" % [k, miss[k].size(), miss[k].slice(0, 5)])
+
+
+## 목표 표시: 이야기 단계마다, 갈 수 있는 모든 맵에서 표시가 하나 이상 있고 맞는 곳을 가리키는지
+const STEPS := ["met_mujin", "got_oil", "depart", "thief", "duri_in", "bamboo_dead", "ch1_done", "yeonhwa_in", "cyclop_dead", "ch2_done", "nadim_after", "gangmu_met", "duel_done", "ice_dead", "ch3_done", "truth", "redsam_dead", "mask_dead", "eunseo_met", "tengu_dead"]
+func guide_check(dir: String) -> void:
+	var gd: Guide = main.hud.guide
+	gd.set_process(false)
+	var n := 0
+	for st in STEPS.size() + 1:
+		G.new_game()
+		for i in st: G.setf(STEPS[i])
+		if G.f("duri_in"): G.setf("racoon_dead"); G.setf("shrine_open")
+		if G.f("cyclop_dead"): G.setf("ruins_open"); G.setf("ruins_door")
+		if G.f("mask_dead"): G.setf("nightfall")
+		if G.f("tengu_dead"): G.setf("tower_open")
+		var goal := Guide.main_goal()
+		var start := "fogtown" if G.f("nightfall") else "yeoul"
+		if not G.f("nightfall"): G.lamps = ["yeoul"] + (["forest1"] if st > 2 else []) + (["dtown"] if st > 6 else []) + (["stown"] if st > 10 else [])
+		for id in Maps.DATA:
+			if id in ["dream", "flame"] or Guide.route(start, id)[1] == 999: continue
+			main.load_map(id)
+			gd.rebuild()
+			if gd.marks.is_empty() or gd.marks[0].col != Guide.MAIN:
+				bad("no main mark: step %d %s goal %s" % [st, id, goal])
+				continue
+			var k: String = gd.marks[0].ent.k
+			if id == goal[0]:
+				if gd.marks[0].label != "": bad("wrong mark %s %s %s" % [st, id, k])
+			elif gd.marks[0].ent.d.t == "exit":
+				var to: String = Guide._exit_to(id, k)
+				if Guide.route(to, goal[0])[1] >= Guide.route(id, goal[0])[1] and not to in G.lamps and Guide.route(id, goal[0])[1] < 999: bad("exit leads away %d %s->%s goal %s" % [st, id, to, goal])
+			n += 1
+	# 의뢰: 받은 뒤 목적지 맵에서 표시되는지
+	for q in DB.QUESTS:
+		G.new_game()
+		for f in STEPS: G.setf(f)
+		for f in ["racoon_dead", "nightfall"]: G.setf(f)
+		G.flags.erase("tengu_dead")
+		G.setf(DB.QUESTS[q][3])
+		for g in Guide.quest_goal(q):
+			main.load_map(g[0])
+			gd.rebuild()
+			if not gd.marks.any(func(m): return m.col == Guide.SUB and m.label == ""): bad("quest mark %s %s" % [q, g])
+			n += 1
+		if Guide.quest_goal(q).is_empty(): bad("no quest goal " + q)
+	print("guide checks ", n)
+	gd.set_process(true)
+	if dir == "" or DisplayServer.get_name() == "headless": return
+	DirAccess.make_dir_recursive_absolute(dir)
+	main.fader.color.a = 0
+	var shot := func(name: String, map: String, at: String, flags: Array):
+		G.new_game()
+		for f in flags: G.setf(f)
+		main.load_map(map)
+		main.world.spawn_at(at)
+		main.hud.name_t = 0
+		G.bot = false
+		main.busy = 0
+		await get_tree().create_timer(0.5).timeout
+		await snap(dir + "/" + name + ".png")
+		G.bot = true
+	await shot.call("g1", "yeoul", "H", [])
+	await shot.call("g2", "yeoul", "H", ["met_mujin"])
+	await shot.call("g3", "forest1", "2", STEPS.slice(0, 4) + ["q_herb"])
+	await shot.call("g4", "dtown", "1", STEPS.slice(0, 7) + ["q_bag"])
+	await shot.call("g5", "iceheart", "1", STEPS.slice(0, 15) + ["duel_done"])
+	await shot.call("g6", "stown", "1", STEPS.slice(0, 11) + ["q_soup"])
+	G.setf("q_bag"); G.setf("q_herb"); G.setf("herb1")
+	var ms := MenuScreen.new()
+	main.ui_layer.add_child(ms)
+	ms.main = main
+	ms.tab = 5; ms.depth = 1
+	ms._refresh()
+	await snap(dir + "/g7.png")
+	ms.tab = 7; ms.i = 7
+	await snap(dir + "/g8.png")
+	ms.free()

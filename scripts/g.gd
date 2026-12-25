@@ -21,7 +21,7 @@ var objective := ""
 var known_weak := {}             # 적 id -> [속성]
 var bestiary := {}               # 적 id -> 처치 수
 
-var settings := {"bgm": 7, "sfx": 8, "full": false, "text": 1, "diff": 1, "shake": true, "dash": true}
+var settings := {"bgm": 7, "sfx": 8, "full": false, "text": 1, "diff": 1, "shake": true, "dash": true, "guide": true}
 var bot := false                 # 자동 테스트 모드
 var playing := false
 

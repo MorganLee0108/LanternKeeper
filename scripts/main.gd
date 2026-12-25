@@ -31,6 +31,10 @@ func _ready() -> void:
 	add_child(hl)
 	hud = Hud.new()
 	hud.main = self
+	var gd := Guide.new()
+	gd.main = self
+	hud.guide = gd
+	hl.add_child(gd)
 	hl.add_child(hud)
 	fx_layer = CanvasLayer.new()
 	fx_layer.layer = 8
@@ -44,6 +48,7 @@ func _ready() -> void:
 	ui_layer.layer = 10
 	add_child(ui_layer)
 	dialog = Dialog.new()
+	dialog.z_index = 50      # 메뉴·상점 위에서도 선택창이 보이도록 항상 맨 앞
 	ui_layer.add_child(dialog)
 	G.toast.connect(hud.add_toast)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN

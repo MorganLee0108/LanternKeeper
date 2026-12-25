@@ -10,6 +10,7 @@ var obj_t := 0.0
 var parts: Array = []
 var weather := ""
 var fog_x := 0.0
+var guide: Guide
 
 func enter_map(id: String) -> void:
 	name_t = 2.8
@@ -26,6 +27,7 @@ func add_toast(s: String, _icon := "", t := 3.4) -> void: toasts.append([s, t, t
 func show_get(icon: String, title: String, desc: String) -> void: get_box = [icon, title, desc]
 
 func _process(dt: float) -> void:
+	guide.visible = visible
 	name_t = maxf(0, name_t - dt)
 	if main.busy == 0: obj_t = maxf(0, obj_t - dt)
 	for t in toasts: t[1] -= dt

@@ -127,11 +127,11 @@ func _draw() -> void:
 				UI.text(self, Vector2(128, 115 + k * 19), o[k][0])
 			UI.text(self, Vector2(110, 174), o[di][1], UI.GOLD, 1, 260, UI.small())
 		"set":
-			UI.panel(self, Rect2(110, 104, 260, 134))
+			UI.panel(self, Rect2(110, 100, 260, 148))
 			for k in MenuScreen.SET.size():
-				var y := 111 + k * 17
+				var y := 107 + k * 17
 				if k == si: UI.cursor(self, Rect2(116, y - 2, 248, 16))
 				UI.text(self, Vector2(128, y), MenuScreen.SET[k][1])
 				UI.text(self, Vector2(220, y), MenuScreen.set_label(MenuScreen.SET[k][0]), UI.GOLD)
-	UI.text(self, Vector2(6, 256), "v1.0.0", Color(1, 1, 1, 0.35), 0, 0, UI.small())
+	UI.text(self, Vector2(6, 256), "v1.1.0", Color(1, 1, 1, 0.35), 0, 0, UI.small())
 	UI.text(self, Vector2(0, 256), "Z 결정   X 취소", Color(1, 1, 1, 0.45), 2, 474, UI.small())

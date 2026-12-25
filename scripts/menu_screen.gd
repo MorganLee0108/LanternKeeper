@@ -166,7 +166,7 @@ func _browse() -> void:
 	if G.nav("up"): i = posmod(i - 1, list.size()); Snd.sfx("move")
 	elif G.nav("down"): i = posmod(i + 1, list.size()); Snd.sfx("move")
 
-const SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1]]
+const SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1], ["guide", "목표 표시", 0, 1]]
 static func set_label(k: String) -> String:
 	var v = G.settings[k]
 	match k:
@@ -392,6 +392,8 @@ func _d_tag() -> void:
 func _d_quest() -> void:
 	T(110, 14, "지금 할 일", UI.GOLD, UI.bold())
 	T(110, 31, G.objective)
+	var mg := Guide.main_goal()
+	if mg.size(): R(270, 14, 190, "◆ " + Guide.where(mg), UI.GOLD, UI.small())
 	draw_rect(Rect2(104, 50, 360, 1), UI.LINE_D)
 	if list.is_empty() or tab != 5:
 		T(110, 60, "받은 의뢰가 없다. 마을 사람들과 이야기해 보자.", UI.DIM)
@@ -408,6 +410,13 @@ func _d_quest() -> void:
 		draw_rect(Rect2(104, 194, 360, 1), UI.LINE_D)
 		var ls := UI.wrap(DB.QUESTS[list[i]][2], 344)
 		for k in ls.size(): T(110, 202 + k * 16, ls[k])
+		var qn: Array = DB.QUESTS[list[i]]
+		if not G.f(qn[5]):
+			var ws := []
+			for g in Guide.quest_goal(list[i]):
+				var wn := Guide.where(g)
+				if not wn in ws: ws.append(wn)
+			T(110, 224, "목표: " + (", ".join(ws) if ws.size() else "정해진 장소 없음 (상자나 상점에서 구해 보자)"), Color("7fd0ff"), UI.small())
 		T(110, 240, "보상: " + DB.QUESTS[list[i]][6], UI.GOLD, UI.small())
 
 func _d_best() -> void:
@@ -441,7 +450,7 @@ func _d_best() -> void:
 
 func _d_set() -> void:
 	for k in SET.size():
-		var y := 20 + k * 22
+		var y := 18 + k * 20
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 3, 360, 19))
 		T(116, y, SET[k][1])
 		T(240, y, set_label(SET[k][0]), UI.GOLD)
