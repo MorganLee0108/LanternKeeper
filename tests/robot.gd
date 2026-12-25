@@ -7,7 +7,7 @@ const KEY := ["down", "up", "left", "right"]
 ## 문법: 글자=조사, >글자=밟기, $=상자 전부, *=적 전부, #=장비 정리, #상점=구입, @맵=등불 이동, B!=돌 퍼즐, M!=메뉴 둘러보기
 const ROUTE := [
 	["yeoul_home", "D >1"], ["yeoul", "M g b k N D G #yeoul M! >2"], ["road", "$ * O Y >1"], ["yeoul", "Z M G Q #yeoul >2"], ["road", "* >2"],
-	["forest1", "Z $ * Y Z >2"], ["forest2", "Z >X $ Y * Z >1"], ["forest1", "Z * Z >3"], ["den", "$ * >1"], ["forest1", "Z >3"], ["den", ">R #"], ["den", ">1"],
+	["forest1", "Z $ * Y Z >2"], ["forest2", ">X Z $ Y * Z >1"], ["forest1", "Z * Z >3"], ["den", "$ * >1"], ["forest1", "Z >3"], ["den", ">R $ #"], ["den", ">1"],
 	["forest1", "Z >2"], ["forest2", "Z >2"], ["shrine", "$ * H J K I >1"], ["forest2", "Z * Z >2"], ["shrine", ">2"], ["shrine_in", "Z # >T F N @yeoul"],
 	["yeoul", "G #yeoul Z @forest2"], ["forest2", ">3"], ["dtown", "s m n h y W E b #desert Z >2"],
 	["dunes", "Z $ K * Z >2"], ["ruins1", "B! $ * >1"], ["dunes", "Z >2"], ["ruins1", "B! >2"], ["ruins2", "Z $ * K Z G N Z >T F Z @dunes"], ["dunes", "Z X Z >1"],
@@ -368,7 +368,7 @@ func field() -> void:
 		queue = []
 		for e in w.ents:
 			if not e.on: continue
-			if (g == "$" and e.d.t == "chest" and not G.f("chest_" + e.uid)) or (g == "*" and e.d.t == "enemy") or e.k == g:
+			if (g == "$" and e.d.t == "chest" and not G.f("chest_" + e.uid) and not behind_event(w, e)) or (g == "*" and e.d.t == "enemy") or e.k == g:
 				queue.append(e)
 		if queue.is_empty():
 			next()
@@ -462,6 +462,18 @@ func key(k: String) -> void:
 		ev.pressed = on
 		Input.parse_input_event(ev)
 		await t.get_tree().create_timer(0.08).timeout
+
+## 아직 일어나지 않은 이벤트 줄을 넘어야만 닿는 상자인가 (그 이벤트를 본 뒤에 연다)
+func behind_event(w: World, e: World.Ent) -> bool:
+	var hold := []
+	for c in w.zone: if w.zone[c].d.t == "trig" and not w.by_cell.has(c): hold.append(c)
+	var goal := goal_cells(w, e, false)
+	var c0 := w.cell_of(w.player.position)
+	if hold.is_empty() or first_step(w, c0, goal) == -2: return false      # 이벤트 탓이 아니면 평소대로
+	for c in hold: w.by_cell[c] = w.zone[c]
+	var r := first_step(w, c0, goal) == -2
+	for c in hold: w.by_cell.erase(c)
+	return r
 
 ## 첫걸음 방향을 돌려준다. -1 도착, -2 길 없음
 func first_step(w: World, from: Vector2i, goal: Dictionary) -> int:

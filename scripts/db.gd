@@ -220,6 +220,10 @@ const ITEMS := {
 	"ac_exp": {"name": "배움의 안경", "type": "acc", "exp": 0.25, "icon": "Items/Equipment/Accessories/Glasses", "price": 0, "desc": "얻는 경험치 +25%."},
 	"ac_luck": {"name": "네잎 장식", "type": "acc", "crit": 0.12, "spd": 3, "icon": "Items/Other/Clover", "price": 0, "desc": "치명타 확률 +12%."},
 	"ac_wind": {"name": "소희의 바람개비", "type": "acc", "atk": 10, "def": 10, "hp": 60, "icon": "Items/Equipment/Jewelry/PinGold", "price": 0, "desc": "오래된 바람개비. 누군가를 지키고 싶어진다."},
+	# 탑의 보물 (상점에 없음)
+	"ac_vigil": {"name": "파수꾼의 등잔", "type": "acc", "bp": 1, "spd": 6, "icon": "Items/Equipment/Jewelry/PendantJewelPurple", "price": 0, "desc": "불씨 1개를 더 가진 채 시작한다. 속도 +6."},
+	"ac_oni": {"name": "도깨비 반지", "type": "acc", "crit": 0.12, "atk": 8, "icon": "Items/Equipment/Ring/RingSkullGold", "price": 0, "desc": "치명타 확률 +12%, 공격력 +8."},
+	"ac_veil": {"name": "안개 귀걸이", "type": "acc", "immune": ["poison", "burn", "stun", "blind"], "res": 8, "icon": "Items/Equipment/Jewelry/EarringPearlRedDouble", "price": 0, "desc": "독, 화상, 기절, 암흑을 모두 막는다."},
 	# 중요한 물건
 	"k_oil": {"name": "등유 항아리", "type": "key", "icon": "Items/Object/Pot", "desc": "등불제에 쓸 기름."},
 	"k_lamp": {"name": "길잡이등", "type": "key", "icon": "Ui/Skill_Icon/Spell/OrbFire", "desc": "꺼지지 않는 작은 등불. 안개를 헤친다."},

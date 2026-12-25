@@ -13,7 +13,7 @@ const PROPS := {
 	"big_p": ["TilesetNature", 0, 2, 4, 3, 2, -1], "big_g": ["TilesetNature", 4, 2, 4, 3, 2, -1], "big_w": ["TilesetNature", 8, 2, 4, 3, 2, -1], "big_pink": ["TilesetNature", 12, 2, 4, 3, 2, -1], "big_dead": ["TilesetNature", 0, 5, 4, 3, 2, -1], "big_s1": ["TilesetNature", 4, 5, 4, 3, 2, -1], "big_s2": ["TilesetNature", 8, 5, 4, 3, 2, -1],
 	"sakura": ["TilesetNature", 0, 18, 3, 3, 1, -1], "oak": ["TilesetNature", 3, 18, 3, 3, 1, -1], "oak_w": ["TilesetNature", 6, 18, 3, 3, 1, -1], "oak_o": ["TilesetNature", 9, 18, 3, 3, 1, -1],
 	"rock_b": ["TilesetNature", 13, 8, 2, 2, 2, -1], "rock_g": ["TilesetNature", 16, 8, 2, 2, 2, -1], "rock_b2": ["TilesetNature", 15, 10, 2, 2, 2, -1], "rock_g2": ["TilesetNature", 15, 14, 2, 2, 2, -1], "rock_t": ["TilesetNature", 21, 10, 2, 3, 2, -1], "rock_tg": ["TilesetNature", 21, 14, 2, 3, 2, -1],
-	"snowrock": ["TilesetNature", 2, 12, 2, 2, 2, -1], "crystal_o": ["TilesetNature", 7, 14, 2, 2, 2, -1], "crystal_b": ["TilesetNature", 9, 14, 2, 2, 2, -1], "crystal_v": ["TilesetNature", 7, 16, 2, 2, 2, -1],
+	"snowrock": ["TilesetNature", 2, 12, 2, 2, 2, -1], "icerock": ["TilesetNature", 0, 12, 2, 2, 2, -1], "crystal_o": ["TilesetNature", 7, 14, 2, 2, 2, -1], "crystal_b": ["TilesetNature", 9, 14, 2, 2, 2, -1], "crystal_v": ["TilesetNature", 7, 16, 2, 2, 2, -1],
 	"stump": ["TilesetNature", 2, 8, 2, 2, 1, -1],
 	"palm": ["TilesetDesert", 10, 10, 2, 2, 1, -1], "palm2": ["TilesetDesert", 12, 10, 2, 2, 1, -1], "palms": ["TilesetDesert", 10, 7, 4, 3, 2, -1],
 	"house_o": ["TilesetHouse", 0, 0, 4, 3, 2, 1], "house_t": ["TilesetHouse", 4, 0, 4, 3, 2, 1], "house_y": ["TilesetHouse", 8, 0, 4, 3, 2, 1], "house_r": ["TilesetHouse", 12, 0, 4, 3, 2, 1], "inn": ["TilesetHouse", 16, 0, 3, 3, 2, 1], "smithy": ["TilesetHouse", 19, 0, 4, 3, 2, 2], "kiln": ["TilesetHouse", 23, 0, 3, 3, 2, 1], "house_w": ["TilesetHouse", 26, 0, 3, 3, 2, 1],
@@ -32,7 +32,7 @@ const PROPS := {
 
 # 바닥 장식: [시트, x, y]
 const THEMES := {
-	"forest": {"base": [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]], "dirt": [0, 7], "water": [0, 6], "big": ["big_g", "big_g", "big_p"], "trees": ["tree_g", "tree_g", "tree_p", "tree_o"], "single": [[0, 10], [1, 10], [3, 10], [9, 10], [2, 10]], "decor": [[0, 2, 0], [3, 2, 0], [4, 2, 0], [5, 2, 0], [2, 0, 0], [6, 11, 1], [2, 11, 1]], "bg": "forest"},
+	"forest": {"base": [[0, 12], [1, 12], [2, 12], [3, 12], [4, 12]], "dirt": [0, 7], "water": [0, 6], "big": ["big_g", "big_g", "big_p"], "trees": ["tree_g", "tree_g", "tree_p", "tree_o"], "single": [[0, 10], [1, 10], [3, 10], [9, 10], [2, 10]], "decor": [[0, 2, 0], [3, 2, 0], [4, 2, 0], [5, 2, 0], [2, 0, 0], [2, 11, 1]], "bg": "forest"},
 	"deep": {"base": [[11, 12], [12, 12], [13, 12], [14, 12], [15, 12]], "dirt": [11, 7], "water": [0, 6], "big": ["big_p", "big_p", "big_g"], "trees": ["tree_p", "tree_p", "tree_g"], "single": [[4, 11], [5, 11], [3, 10], [17, 9]], "decor": [[2, 2, 0], [1, 2, 0], [5, 2, 0], [4, 11, 1]], "bg": "deep"},
 	"desert": {"base": [[0, 5], [0, 5], [0, 5], [1, 5], [3, 5]], "dirt": [0, 0], "water": [0, 0], "big": ["rock_b", "rock_b2", "rock_t"], "trees": ["rock_b", "rock_b2", "palm", "palm2", "rock_b"], "single": [[15, 9], [17, 13], [18, 13], [19, 13]], "decor": [[5, 0, 0], [8, 0, 0], [13, 0, 0], [14, 0, 0], [4, 0, 0]], "bg": "desert"},
 	"snow": {"base": [[0, 19], [0, 19], [0, 19], [1, 19], [3, 19]], "dirt": [0, 14], "water": [13, 0], "big": ["big_s2", "big_s1", "big_w"], "trees": ["tree_s2", "tree_s1", "tree_w", "snowrock"], "single": [[5, 12], [4, 12], [10, 13], [10, 12]], "decor": [[0, 3, 0], [2, 3, 0], [3, 3, 0], [4, 3, 0], [10, 0, 0]], "bg": "snow"},
@@ -44,7 +44,7 @@ const THEMES := {
 	"shrine": {"floor": [11, 6], "wall": [5, 6], "bg": "shrine", "water": [0, 0]},
 	"den": {"floor": [11, 12], "wall": [0, 6], "bg": "den", "water": [13, 6]},
 	"ruins": {"floor": [0, 12], "wall": [0, 0], "bg": "ruins", "water": [0, 0]},
-	"icecave": {"floor": [0, 0], "wall": [5, 6], "bg": "snow", "water": [13, 0], "ice": true},
+	"icecave": {"floor": [11, 6], "wall": [5, 6], "tint": [Color("2b4a66"), Color("dff2fa")], "bg": "snow", "water": [13, 0], "ice": true},
 	"lava": {"floor": [11, 12], "wall": [0, 6], "bg": "ash", "water": [13, 6], "lava": true},
 	"tower": {"floor": [11, 6], "wall": [0, 6], "bg": "tower", "water": [13, 6]},
 }
@@ -65,6 +65,31 @@ var ground: Image
 var overlay: Image   # 던전 벽 윗부분 (사용 안 하면 null)
 var rng := RandomNumberGenerator.new()
 static var _imgs := {}
+
+## 물가 타일에 붙은 땅 색을 투명하게 지워, 어떤 바닥 위에서도 네모난 테두리가 남지 않게 한다.
+const LAND := ["ffcb8d", "ffad5d", "d78b4a", "f2eaf1", "d2c9c9", "adbc3a", "a8a129", "b3957f", "8e7c73"]
+static func water_img() -> Image:
+	if not _imgs.has("water_clear"):
+		var im := img("TilesetWater").duplicate() as Image
+		for y in range(0, 176):
+			for x in range(0, 384):
+				if im.get_pixel(x, y).to_html(false) in LAND: im.set_pixel(x, y, Color(0, 0, 0, 0))
+		_imgs["water_clear"] = im
+	return _imgs["water_clear"]
+
+## 밝기만 남기고 두 색 사이로 다시 칠한 타일 (얼음 동굴)
+func tinted(sheet: String) -> Image:
+	if not theme.has("tint") or not sheet.begins_with("Interior/"): return img(sheet)
+	var key := "tint_" + sheet
+	if not _imgs.has(key):
+		var im := img(sheet).duplicate() as Image
+		for y in im.get_height():
+			for x in im.get_width():
+				var c := im.get_pixel(x, y)
+				if c.a > 0.5 and c.v > 0.16:
+					im.set_pixel(x, y, (theme.tint[0] as Color).lerp(theme.tint[1], clampf(c.get_luminance() * 1.35, 0.0, 1.0)))
+		_imgs[key] = im
+	return _imgs[key]
 
 static func img(sheet: String) -> Image:
 	if not _imgs.has(sheet):
@@ -189,7 +214,7 @@ func _mask(a: PackedByteArray, x: int, y: int) -> int:
 	return m
 
 func _blob(sheet: String, org: Array, a: PackedByteArray) -> void:
-	var src := img(sheet)
+	var src := water_img() if sheet == "TilesetWater" else tinted(sheet)
 	for y in h:
 		for x in w:
 			if a[ix(x, y)] == 0: continue
@@ -204,7 +229,7 @@ func _bake(dungeon: bool) -> void:
 		fl.resize(w * h)
 		for i in w * h: fl[i] = 0 if wall[i] else 1
 		# 벽 타일의 투명한 부분 아래에 바닥이 보이도록 먼저 바닥 중앙 타일을 깐다
-		var src := img("Interior/TilesetInteriorFloor")
+		var src := tinted("Interior/TilesetInteriorFloor")
 		var c := Rect2i((theme.floor[0] + 1) * TS, (theme.floor[1] + 1) * TS, TS, TS)
 		for y in h:
 			for x in w:
@@ -237,7 +262,7 @@ func _pools() -> void:
 	# 보라 늪 타일을 용암색으로 변환해 사용
 	var key := "lava_water"
 	if not _imgs.has(key):
-		var im := img("TilesetWater").duplicate() as Image
+		var im := water_img().duplicate() as Image
 		for y in range(96, 176):
 			for x in range(208, 384):
 				var c := im.get_pixel(x, y)
@@ -259,7 +284,7 @@ func _near_floor(x: int, y: int) -> bool:
 	return false
 
 func _walls() -> void:
-	var src := img("Interior/TilesetWallSimple")
+	var src := tinted("Interior/TilesetWallSimple")
 	var o := Vector2i(theme.wall[0], theme.wall[1])
 	for y in h:
 		for x in w:

@@ -42,6 +42,7 @@ var near_ent: Ent
 var grace := 0.0
 var step_acc := 0.0
 var torch_seq: Array = []
+var shut_doors: Array[Vector2i] = []
 static var _light_tex: GradientTexture2D
 
 static func light_tex() -> GradientTexture2D:
@@ -100,7 +101,9 @@ func setup(m, map_id: String) -> void:
 				for k in doors:
 					for mk in b.marks.get(k, []):
 						if mk == Vector2i(p.x, p.y): open = true
-				if not open and b.inside(dc.x, dc.y): b.solid[b.ix(dc.x, dc.y)] = 1
+				if not open and b.inside(dc.x, dc.y):
+					b.solid[b.ix(dc.x, dc.y)] = 1
+					shut_doors.append(dc)
 		else:
 			q = p.tile
 			s.texture = DB.tex(MapB.T + q[0])
@@ -169,10 +172,14 @@ func _spawn_ents(doors: Dictionary) -> void:
 				var q: Array = MapB.PROPS[pd[k]]
 				for yy in q[4]:
 					for xx in q[3]: e.cells.append(m + Vector2i(xx, yy))
-			elif pd.has(k): e.cells = [m + Vector2i(0, MapB.PROPS[pd[k]][4])]      # 소품 앞바닥에 놓인 물건
+			elif pd.has(k):
+				e.cell = m + Vector2i(1, MapB.PROPS[pd[k]][4])
+				e.cells = [e.cell]      # 소품 앞바닥에 놓인 물건
 			elif def.t in ["exit", "trig", "gate"]: e.cells = [m, m + Vector2i(1, 0), m + Vector2i(0, 1), m + Vector2i(1, 1)]
 			elif def.t == "flame": e.cells = [m, m + Vector2i(1, 0), m + Vector2i(0, 1), m + Vector2i(1, 1)]
 			elif def.t in ["boss", "elite"]: e.cells = [m, m + Vector2i(1, 0)]
+			elif def.t == "look" and def.has("spr"):      # 넓은 물건은 그림 너비만큼 막는다
+				for xx in def.spr[3]: e.cells.append(m + Vector2i(xx, 0))
 			else: e.cells = [m]
 			ents.append(e)
 			n += 1
@@ -186,6 +193,17 @@ func _spawn_ents(doors: Dictionary) -> void:
 			e.cell = m + Vector2i(q[6], q[4] - 1)
 			e.cells = [e.cell]
 			ents.append(e)
+
+	# 잠긴 집의 문도 두드려 볼 수 있다 (집 자체에 글이 있으면 그쪽을 쓴다)
+	for c in shut_doors:
+		if ents.any(func(x): return x.cells.has(c)): continue
+		var e := Ent.new()
+		e.k = "shut"
+		e.d = {"t": "look", "ev": "shut_door"}
+		e.uid = "%s:shut%d_%d" % [id, c.x, c.y]
+		e.cell = c
+		e.cells = [c]
+		ents.append(e)
 
 func _sprite(sheet: String, r: Rect2, foot_y: float) -> Sprite2D:
 	var s := Sprite2D.new()
@@ -304,8 +322,57 @@ func refresh() -> void:
 				e.node.queue_free()
 				e.node = null
 		if e.on: _restyle(e)
+		if e.d.has("shut"): _shut(e)
 	reindex()
 	_light_level()
+
+## 막힌 길의 그림: 조건이 풀리면 사라진다. 충돌은 없고, 되돌려 보내는 일은 출구가 한다.
+static var _puff_tex: GradientTexture2D
+func _shut(e: Ent) -> void:
+	var closed := not G.cond(e.d.get("cond", ""))
+	if not closed:
+		if e.node: e.node.queue_free()
+		e.node = null
+		return
+	if e.node: return
+	var n := Node2D.new()
+	n.position = Vector2(e.cell * TS) + Vector2(16, 30)
+	e.node = n
+	layer.add_child(n)
+	if e.d.shut == "snow":      # 눈사태: 바위와 눈더미
+		for x in [["snowrock", -28, -12], ["snowrock", -16, 2], ["icerock", -2, -10], ["snowrock", 2, 4]]:
+			var q: Array = MapB.PROPS[x[0]]
+			var s := _sprite(MapB.T + q[0], Rect2(q[1] * TS, q[2] * TS, q[3] * TS, q[4] * TS), 30)
+			s.position = Vector2(x[1], x[2])
+			n.add_child(s)
+		return
+	if _puff_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.6), Color(1, 1, 1, 0)])
+		_puff_tex = GradientTexture2D.new()
+		_puff_tex.gradient = g
+		_puff_tex.width = 48
+		_puff_tex.height = 48
+		_puff_tex.fill = GradientTexture2D.FILL_RADIAL
+		_puff_tex.fill_from = Vector2(0.5, 0.5)
+		_puff_tex.fill_to = Vector2(1.0, 0.5)
+	n.z_index = 5
+	var col := Color("f7dfae") if e.d.shut == "sand" else Color("dfe6f2")
+	# 길 안쪽으로 조금 밀어 화면 가장자리에서 잘리지 않게
+	var inward := Vector2(16 if e.cell.x < 4 else (-20 if e.cell.x > b.w - 5 else 0), 22 if e.cell.y < 4 else 0)
+	for i in 9:
+		var s := Sprite2D.new()
+		s.texture = _puff_tex
+		s.scale = Vector2(1.5, 0.9)
+		s.modulate = Color(col, 0.75)
+		var p := Vector2((i % 3 - 1) * 22, (i / 3 - 1) * 14 - 12) + inward
+		s.position = p
+		n.add_child(s)
+		var tw := s.create_tween().set_loops()
+		var far := Vector2(10 if i % 2 else -10, 3)
+		tw.tween_property(s, "position", p + far, 1.6 + i * 0.13).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(s, "position", p - far, 1.6 + i * 0.13).set_trans(Tween.TRANS_SINE)
 
 ## 밝은 낮에는 등불 빛을 약하게 해서 화면이 타지 않게 한다.
 func _light_level() -> void:
@@ -505,15 +572,7 @@ func _control(dt: float) -> void:
 			step_acc += moved
 		if moved < 0.01 and slide == Vector2.ZERO: _push(player.dir, dt)
 		else: push_t = 0.0
-	for i in followers.size():
-		var ti := (i + 1) * 8
-		if ti < trail.size():
-			var f := followers[i]
-			var np := trail[ti]
-			f.moving = player.moving and f.position.distance_to(np) > 0.3
-			if f.position.distance_to(np) > 0.3: f.face(np)
-			f.position = np
-		else: followers[i].moving = false
+	_follow()
 	_look()
 	var c := cell_of(player.position)
 	if c != last_cell:
@@ -524,6 +583,49 @@ func _control(dt: float) -> void:
 		main.bot_act = false
 		if near_ent and slide == Vector2.ZERO: main.interact(near_ent)
 	elif G.hit("menu") or G.hit("back"): main.open_menu()
+
+func _follow() -> void:
+	for i in followers.size():
+		var ti := (i + 1) * 8
+		if ti < trail.size():
+			var f := followers[i]
+			var np := trail[ti]
+			f.moving = player.moving and f.position.distance_to(np) > 0.3
+			if f.position.distance_to(np) > 0.3: f.face(np)
+			f.position = np
+		else: followers[i].moving = false
+
+## 넓은 이벤트 줄은 어디로 들어와도 가운데로 걸어가 선 뒤에 시작한다 (대화 장면 구도 고정)
+func stage_pos(e: Ent, c: Vector2i) -> Vector2:
+	var lo := INF
+	var hi := -INF
+	for x in ents:
+		if x.on and x.k == e.k:
+			lo = minf(lo, x.cell.x * TS)
+			hi = maxf(hi, x.cell.x * TS + 32.0)
+	return Vector2(roundf((lo + hi) / 2), feet(c).y)      # 높이도 칸에 맞춘다: 바로 아래 등불에 발이 끼지 않게
+
+func _staged(e: Ent) -> void:
+	var goal := stage_pos(e, cell_of(player.position))
+	main.busy += 1
+	if G.bot: player.position = goal
+	main.cutscene_walk = true
+	while player.position != goal:
+		var to := Vector2(player.position.x, goal.y) if player.position.y != goal.y else goal
+		player.face(to)
+		player.position = player.position.move_toward(to, 100 * get_process_delta_time())
+		if trail.is_empty() or trail[0].distance_to(player.position) >= 2.0: trail.push_front(player.position)
+		if trail.size() > 60: trail.resize(60)
+		await get_tree().process_frame
+		player.moving = true
+		_follow()
+	main.cutscene_walk = false
+	player.moving = false
+	for f in followers: f.moving = false
+	player.dir = 1
+	last_cell = cell_of(player.position)
+	main.busy -= 1
+	main.run_event(e.d.ev, e)
 
 func _enter(e: Ent) -> bool:
 	match e.d.t:
@@ -536,7 +638,8 @@ func _enter(e: Ent) -> bool:
 			return true
 		"trig":
 			slide = Vector2.ZERO
-			main.run_event(e.d.ev, e)
+			if e.d.get("mid", false): _staged(e)
+			else: main.run_event(e.d.ev, e)
 			return true
 		"tele":
 			for x in ents:

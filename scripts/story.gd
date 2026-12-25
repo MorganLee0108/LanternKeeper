@@ -1030,3 +1030,68 @@ func true_end(v: Actor) -> void:
 	await w(1.2)
 	await m.fade_out(1.6)
 	await m.credits("새벽의 결말", "모든 이름을 기억해 주셔서 감사합니다.")
+
+# ================================================================ 살펴보기 (맵 담당)
+## 북쪽 고개: 샘이 돌아온 소식을 나딤에게 전하기 전에는 떠나지 않는다
+func ev_snow_deny2(e) -> void:
+	if f("ch2_done"): await s("haesol", "떠나기 전에 샘가의 나딤 씨에게 먼저 소식을 전하자.")
+	else: await ev_snow_deny(e)
+
+## 잠긴 집의 문
+func ev_shut_door(e) -> void:
+	if G.map_id == "yeoul":
+		if f("nightfall"): await s("haesol", "문틈으로 이름 부르는 소리가 샌다. 하나, 둘. ...빠진 사람은 없는 것 같다.")
+		elif f("depart"): await s("haesol", "문이 닫혀 있다. 문패에 적힌 이름을 한 번씩 소리 내어 읽었다.")
+		else: await s("haesol", "등불제 준비로 다들 나가 있나 보다.")
+	elif G.map_id == "dtown":
+		await s("haesol", "안은 서늘해 보인다. 문턱에 물그릇이 엎어져 있다. 비어 있으면 뒤집어 두는 모양이다." if not f("ch2_done") else "문턱의 물그릇에 물이 찰랑인다.")
+	elif G.map_id == "stown":
+		await s("haesol", "얼음 벽 너머로 웃음소리가 들린다. 문을 열면 추울 테니 그냥 두자.")
+	elif G.map_id == "fogtown":
+		await s("haesol", ["문이 있는데 손잡이가 없다. 드나들 일이 없었던 것처럼.", "안에 불빛은 없다. 신발 한 켤레가 문 쪽을 보고 놓여 있다."][hash(e.uid) % 2])
+	else: await s("haesol", "잠겨 있다.")
+
+func ev_look_road(_e) -> void:
+	if f("nightfall"): await s("haesol", "'북쪽 여울마을. 남쪽 푸른숲.' 어두워서 손으로 더듬어 읽었다.")
+	elif f("depart"): await s("haesol", "'북쪽 여울마을. 남쪽 푸른숲.' 아래쪽에 키를 잰 금이 두 줄 있다. 나란히. 이제 나만 안다.")
+	else: await s("haesol", "'북쪽 여울마을. 남쪽 푸른숲.' 아래쪽에 키를 잰 금이 두 줄 있다. 한별이 늘 반 뼘 우겼다.")
+func ev_look_frog(_e) -> void: await s("haesol", "이끼 낀 두꺼비 석상. 입안에 도토리가 가득하다." + (" 사당에 불이 돌아온 뒤로 하나 더 늘었다." if f("ch1_done") else " 누가 매일 넣어 두는 걸까."))
+func ev_look_loot(_e) -> void:
+	if f("duri_in"): await s("duri", "그건 빌린 거야! 언젠가 돌려줄... 숟가락은 빼고.")
+	else: await s("haesol", "숟가락, 단추, 떡시루. 훔친 물건치고는 가지런히 정리되어 있다.")
+func ev_look_shrine(_e) -> void: await s("sys", "'봄에 켠 불은 꽃보다 먼저 피고, 꽃보다 늦게 진다.'\n그 아래에 작은 손자국이 여럿 찍혀 있다.")
+func ev_look_lion(_e) -> void:
+	if f("nightfall"): await s("haesol", "돌사자의 뺨이 차다. 해가 없으니 모래도 울지 않는다.")
+	elif f("ch2_done"): await s("haesol", "돌사자의 발치에 물기가 돈다. 바람이 불어도 이제 우는 소리로 들리지 않는다.")
+	else: await s("haesol", "모래에 반쯤 닳은 돌사자. 귀를 대면 우는 소리가 난다. 바람이겠지.")
+func ev_look_mural1(_e) -> void: await s("haesol", "사람들이 줄지어 서 있는 벽화다. 저마다 나무패를 하나씩 쥐었다. 맨 끝의 아이만 뒤를 돌아보고 있다.")
+func ev_look_mural2(_e) -> void: await s("haesol", "불 둘레에서 춤추는 벽화다. 세어 보니 그림자가 사람보다 하나 많다.")
+func ev_look_pass(_e) -> void: await s("haesol", "'북쪽 눈마루. 남쪽 마른나루.' 눈을 털어 내니 작은 글씨가 더 있다. '쉬었다 가도 고개는 안 도망간다.'")
+func ev_look_fire(_e) -> void:
+	if f("nightfall"): await s("haesol", "마을 사람들이 돌아가며 장작을 넣는다. 이 불은 나무만 먹고도 잘 탄다.")
+	else: await s("haesol", "모닥불이 탄다. 손을 쬐니 소금 냄새가 난다. 이름도 소원도 넣지 않는, 그냥 불이다.")
+func ev_look_lake(_e) -> void: await s("sys", "'첫 미끄럼에 상자를 노리면 바위만 만난다.\n바위 사이로 올라가 멈추고, 거기서 상자를 보라.'")
+func ev_look_iceheart(_e) -> void: await s("haesol", "얼음 속에 꽃 한 송이가 피어 있다. 언제부터였는지는 모르겠다. 시들 틈도 없었나 보다." if not f("ch3_done") else "얼음이 조금 녹아 꽃잎 끝이 밖으로 나왔다. 만지지 않기로 했다.")
+func ev_look_kiln(_e) -> void: await s("haesol", "가마가 낮게 웅웅거린다. 선반에 금 간 그릇이 놓여 있다. 버리지 않고 금을 메워 두었다.")
+func ev_look_swords(_e) -> void: await s("haesol", "부러진 칼이 한 통 가득하다. 칼자루마다 다른 천이 감겨 있다. 다들 놓치고 싶지 않았던 모양이다.")
+func ev_look_crater(_e) -> void: await s("haesol", "비석의 글자가 열기에 뭉개졌다. '돌아'까지만 읽힌다. 돌아가라, 일까. 돌아오라, 일까.")
+func ev_look_summit1(_e) -> void: await s("haesol", "아무것도 새겨지지 않은 비석이다. 먼지가 없다. 누군가 자주 쓰다듬은 것처럼.")
+func ev_look_summit2(_e) -> void: await s("haesol", "비석 뒷면에 짧은 금이 빼곡하다. 날을 센 자국이다. 백 줄까지 세다가 그만두었다.")
+
+## 낯익은 집
+func ev_look_fogbed1(_e) -> void: await s("haesol", "작은 베개가 두 개. 가운데가 똑같이 눌려 있다.")
+func ev_look_fogbed2(_e) -> void: await s("haesol", "이불 한쪽만 구겨져 있다. 다른 쪽은 언제라도 누울 수 있게 펴 두었다.")
+func ev_look_fogshelf(_e) -> void: await s("haesol", "우리 집에서는 비어 있던 맨 아래 칸에 그림책이 꽂혀 있다. 책장을 넘긴 자리가 닳았다.")
+func ev_look_fogdrawer(_e) -> void: await s("haesol", "아이 옷이 크기별로 개어 있다. 한 살, 두 살... 다섯 살 다음은 어림으로 지은 것 같다. 소매가 조금 길다." if f("eunseo_met") else "아이 옷이 개어 있다. 남의 서랍인데, 자꾸 손이 간다.")
+
+## 석상의 물음: 틀린 물음마다 비석에 단서가 떠오른다
+func _ask(n: int, e) -> void:
+	await call("ev_quiz%d" % n, e)
+	if not f("quiz%d" % n): setf("quiz_miss%d" % n)
+func ev_ask1(e) -> void: await _ask(1, e)
+func ev_ask2(e) -> void: await _ask(2, e)
+func ev_ask3(e) -> void: await _ask(3, e)
+func ev_ask_hint(e) -> void:
+	await ev_quiz_hint(e)
+	for x in [[1, "'첫째 물음. 마른나루의 샘가에서, 꼭 돌려 달라며 이름패를 맡긴 아이가 있었다.'"], [2, "'둘째 물음. 설원의 불에 네가 넣은 것은 노래 한 조각. 그날 우는 사람은 없었다.'"], [3, "'셋째 물음. 불에 던져진 패의 글자와, 그 패를 지닌 아이의 이름은 달랐다.'"]]:
+		if f("quiz_miss%d" % x[0]) and not f("quiz%d" % x[0]): await s("sys", x[1])

@@ -12,13 +12,16 @@ var marks: Array = []       # {pos, col, label, sym, off}
 var tick := 0.0
 
 # ================================================================ 목적지 판단 (진행 플래그만 보므로 예전 저장에서도 동작)
-## 본 이야기의 다음 목적지 [맵, 글자]
-static func main_goal() -> Array:
-	var steps := [["met_mujin", "yeoul", "M"], ["got_oil", "road", "O"], ["depart", "yeoul", "M"], ["thief", "forest2", "X"], ["duri_in", "den", "R"],
+## 본 이야기의 필수 단계 [끝나면 켜지는 플래그, 맵, 글자]
+static func steps() -> Array:
+	return [["met_mujin", "yeoul", "M"], ["got_oil", "road", "O"], ["depart", "yeoul", "M"], ["thief", "forest2", "X"], ["duri_in", "den", "R"],
 		["bamboo_dead", "shrine_in", "T"], ["ch1_done", "shrine_in", "F"], ["yeonhwa_in", "dtown", "b"], ["cyclop_dead", "ruins2", "T"], ["ch2_done", "ruins2", "F"],
 		["nadim_after", "dtown", "m"], ["gangmu_met", "stown", "g"], ["duel_done", "lake", "2"], ["ice_dead", "iceheart", "T"], ["ch3_done", "iceheart", "F"],
 		["truth", "yeoul", "M"], ["redsam_dead", "lava2", "T"], ["mask_dead", "crater", "T"], ["eunseo_met", "foghome", "e"], ["tengu_dead", "tower2", "T"], ["cleared", "summit", "T"]]
-	for x in steps:
+
+## 본 이야기의 다음 목적지 [맵, 글자]
+static func main_goal() -> Array:
+	for x in steps():
 		if G.f(x[0]): continue
 		# 같은 지역 안의 잠긴 문: 먼저 해야 할 곳을 가리킨다
 		if x[0] == "cyclop_dead" and G.map_id == "ruins2" and not G.f("ruins_door"): return ["ruins2", "G" if G.has_item("k_rkey") else "K"]
