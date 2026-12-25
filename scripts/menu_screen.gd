@@ -35,7 +35,7 @@ func run(m) -> Variant:
 					await main.open_screen(SaveScreen.new())
 				elif tab == 10:
 					main.dialog.lines = []
-					match await main.dialog.choice(["계속한다", "지역 입구로 돌아가기", "저장하지 않고 제목으로"]):
+					match await main.dialog.choice(["계속한다", "지역 입구로 돌아가기", "저장하지 않고 제목으로"], 0):
 						1: return "escape"
 						2: return "title"
 				else:
@@ -45,7 +45,7 @@ func run(m) -> Variant:
 			continue
 		if G.hit("back") or G.hit("menu"):
 			Snd.sfx("back")
-			depth -= 1
+			depth = 1 if depth == 3 else depth - 1
 			if depth == 0 and tab == 7: G.save_settings()
 			continue
 		if tab in [0, 1, 2] and depth == 1:
@@ -235,11 +235,26 @@ func _draw() -> void:
 			T(110, 38, "길이 막혔을 때 이 지역의 등불이나 입구로 돌아갑니다.", UI.DIM)
 			T(110, 66, "제목으로")
 			T(110, 84, "제목 화면으로 돌아갑니다. 저장하지 않은 진행은 사라집니다.", UI.DIM)
+	UI.keyhint(self, Vector2(108, 248), _hints())
 	if depth == 3: _d_target()
 	if note_t > 0:
 		var w := UI.width(note) + 30
 		UI.panel(self, Rect2(284 - w / 2, 120, w, 24), 1.0)
 		UI.text(self, Vector2(284 - w / 2, 126), note, UI.INK, 1, w)
+
+## 화면 아래의 키 안내. 모든 탭이 같은 자리를 쓴다
+func _hints() -> Array:
+	var who := [["◀▶", "동료 바꾸기"]] if G.party.size() > 1 else []
+	if depth == 0: return [["▲▼", "고르기"], ["Z", "들어가기"], ["X", "닫기"]]
+	if depth == 3: return [["▲▼", "대상 고르기"], ["Z", "쓰기"], ["X", "취소"]]
+	match tab:
+		0: return who + [["X", "뒤로"]]
+		1: return [["▲▼", "고르기"], ["Z", "장비하기"], ["X", "취소"]] if depth == 2 else who + [["Z", "장비 바꾸기"], ["X", "뒤로"]]
+		2: return who + [["Z", "사용(회복)"], ["X", "뒤로"]]
+		3: return [["◀▲▼▶", "고르기"], ["Z", "쓰기"], ["X", "뒤로"]] if list.size() else [["X", "뒤로"]]
+		7: return [["▲▼", "고르기"], ["◀▶", "바꾸기"], ["X", "뒤로"]]
+		8: return [["▲▼", "고르기"], ["Z", "보기"], ["X", "뒤로"]]
+	return [["▲▼", "고르기"], ["X", "뒤로"]] if list.size() else [["X", "뒤로"]]
 
 func _portrait(h: Dictionary, p: Vector2) -> void:
 	draw_rect(Rect2(p, Vector2(42, 42)), Color("0c0a14"))
@@ -250,13 +265,13 @@ func _d_status() -> void:
 	if depth == 0:
 		for k in G.party.size():
 			var h: Dictionary = G.party[k]
-			var y := 14 + k * 61
+			var y := 14 + k * 57
 			_portrait(h, Vector2(106, y))
 			T(158, y, h_name(h), UI.INK, UI.bold())
 			T(200, y + 1, DB.HEROES[h.id].job, UI.DIM, UI.small())
 			R(300, y, 160, "Lv %d" % h.lv, UI.GOLD, UI.bold())
 			_bars(h, 158, y + 16, 300)
-		T(106, 247, "◆ " + G.objective, UI.GOLD, UI.small())
+		if G.objective != "": T(108, 233, "◆ " + G.objective, UI.GOLD, UI.small())
 		return
 	var h: Dictionary = G.party[hi]
 	_portrait(h, Vector2(108, 16))
@@ -278,7 +293,6 @@ func _d_status() -> void:
 	var need := DB.exp_need(h.lv)
 	UI.bar(self, Rect2(200, 203, 200, 4), h.exp / float(need), UI.GOLD)
 	R(400, 198, 60, str(need - h.exp) if h.lv < G.MAX_LV else "최대")
-	UI.keyhint(self, Vector2(108, 246), [["◀▶", "동료 바꾸기"], ["X", "뒤로"]])
 
 func h_name(h: Dictionary) -> String: return DB.HEROES[h.id].name
 
@@ -319,7 +333,8 @@ func _d_equip() -> void:
 			if c != a: R(385, y, 60, "→ %d" % c, UI.GREEN if c > a else UI.RED)
 	draw_rect(Rect2(104, 178, 360, 1), UI.LINE_D)
 	if depth == 2:
-		var top := maxi(0, j - 2)
+		var top := clampi(j - 2, 0, maxi(0, list.size() - 4))
+		UI.more(self, 286, 188, 240, top, 4, list.size())
 		for k in range(top, mini(list.size(), top + 4)):
 			var y := 130 + (k - top) * 0
 			y = 184 + (k - top) * 15
@@ -334,7 +349,6 @@ func _d_equip() -> void:
 			for k in ls.size(): T(292, 186 + k * 13, ls[k], UI.DIM.lightened(0.3), UI.small())
 	else:
 		if h.eq[i] != "" and depth == 1: T(112, 188, DB.ITEMS[h.eq[i]].desc, UI.DIM.lightened(0.3))
-		UI.keyhint(self, Vector2(108, 246), [["◀▶", "동료 바꾸기"], ["Z", "장비 바꾸기"], ["X", "뒤로"]])
 
 func _d_skill() -> void:
 	var h: Dictionary = G.party[hi]
@@ -357,13 +371,14 @@ func _d_skill() -> void:
 	var nx := 99
 	for l in DB.HEROES[h.id].learn: if l > h.lv: nx = mini(nx, l)
 	T(298, 226, "다음 기술: Lv %d" % nx if nx < 99 else "모든 기술을 익혔다", UI.DIM, UI.small())
-	UI.keyhint(self, Vector2(108, 246), [["◀▶", "동료 바꾸기"], ["Z", "사용(회복)"], ["X", "뒤로"]])
 
 func _d_item() -> void:
 	if list.is_empty() or tab != 3:
 		T(110, 20, "가방이 비어 있다.", UI.DIM)
 		return
-	var top := maxi(0, i / 2 - 6)
+	var rows := (list.size() + 1) / 2
+	var top := clampi(i / 2 - 6, 0, maxi(0, rows - 13))
+	UI.more(self, 469, 18, 218, top, 13, rows)
 	for k in range(top * 2, mini(list.size(), top * 2 + 26)):
 		var it: Dictionary = DB.ITEMS[list[k]]
 		var x := 104 + (k % 2) * 182
@@ -373,7 +388,7 @@ func _d_item() -> void:
 		T(x + 27, y + 1, it.name, UI.GOLD if it.type == "key" else UI.INK)
 		R(x + 110, y + 2, 60, "x%d" % G.items[list[k]], UI.DIM, UI.small())
 	draw_rect(Rect2(104, 226, 360, 1), UI.LINE_D)
-	if depth >= 1: T(110, 236, DB.ITEMS[list[i]].desc)
+	if depth >= 1: T(110, 231, DB.ITEMS[list[i]].desc)
 
 func _d_tag() -> void:
 	for k in list.size():
@@ -383,7 +398,7 @@ func _d_tag() -> void:
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 92, 16))
 		if has: UI.icon(self, "Items/Object/Paper", Rect2(108, y - 1, 16, 16))
 		T(130, y + 1, DB.TAGS[id][0] if has else "？？？", UI.INK if has else UI.DIM)
-	draw_rect(Rect2(202, 14, 1, 240), UI.LINE_D)
+	draw_rect(Rect2(202, 14, 1, 226), UI.LINE_D)
 	if depth == 0:
 		var ls := UI.wrap("잊힌 사람들의 이름패. 기억하는 이가 있으면 이름은 사라지지 않는다. 여정의 끝에서 이 이름들이 힘이 될 것이다.", 244)
 		for k in ls.size(): T(214, 18 + k * 17, ls[k], UI.DIM.lightened(0.3))
@@ -402,7 +417,7 @@ func _d_tag() -> void:
 
 func _d_quest() -> void:
 	T(110, 14, "지금 할 일", UI.GOLD, UI.bold())
-	T(110, 31, G.objective)
+	T(110, 32, G.objective, UI.INK, UI.small())
 	var mg := Guide.main_goal()
 	if mg.size(): R(270, 14, 190, "◆ " + Guide.where(mg), UI.GOLD, UI.small())
 	draw_rect(Rect2(104, 50, 360, 1), UI.LINE_D)
@@ -411,31 +426,32 @@ func _d_quest() -> void:
 		return
 	for k in list.size():
 		var q: Array = DB.QUESTS[list[k]]
-		var y := 58 + k * 16
+		var y := 57 + k * 15
 		var dn := G.f(q[5]) == 1
-		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 360, 16))
-		T(112, y + 1, "✓" if dn else "·", UI.GREEN if dn else UI.GOLD)
-		T(126, y + 1, q[0], UI.DIM if dn else UI.INK)
-		R(260, y + 2, 196, q[1], UI.DIM, UI.small())
+		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 360, 15))
+		T(112, y, "✓" if dn else "·", UI.GREEN if dn else UI.GOLD)
+		T(126, y, q[0], UI.DIM if dn else UI.INK)
+		R(260, y + 1, 196, q[1], UI.DIM, UI.small())
 	if depth >= 1:
-		draw_rect(Rect2(104, 194, 360, 1), UI.LINE_D)
+		draw_rect(Rect2(104, 180, 360, 1), UI.LINE_D)
 		var ls := UI.wrap(DB.QUESTS[list[i]][2], 344)
-		for k in ls.size(): T(110, 202 + k * 16, ls[k])
+		for k in ls.size(): T(110, 185 + k * 16, ls[k])
 		var qn: Array = DB.QUESTS[list[i]]
 		if not G.f(qn[5]):
 			var ws := []
 			for g in Guide.quest_goal(list[i]):
 				var wn := Guide.where(g)
 				if not wn in ws: ws.append(wn)
-			T(110, 224, "목표: " + (", ".join(ws) if ws.size() else "정해진 장소 없음 (상자나 상점에서 구해 보자)"), Color("7fd0ff"), UI.small())
-		T(110, 240, "보상: " + DB.QUESTS[list[i]][6], UI.GOLD, UI.small())
+			T(110, 218, "목표: " + (", ".join(ws) if ws.size() else "정해진 장소 없음 (상자나 상점에서 구해 보자)"), Color("7fd0ff"), UI.small())
+		T(110, 232, "보상: " + DB.QUESTS[list[i]][6], UI.GOLD, UI.small())
 
 func _d_best() -> void:
 	if list.is_empty() or tab != 6:
 		T(110, 20, "아직 기록한 적이 없다.", UI.DIM)
 		return
-	var top := maxi(0, i - 7)
-	for k in range(top, mini(list.size(), top + 15)):
+	var top := clampi(i - 7, 0, maxi(0, list.size() - 14))
+	UI.more(self, 271, 18, 234, top, 14, list.size())
+	for k in range(top, mini(list.size(), top + 14)):
 		var y := 14 + (k - top) * 16
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 160, 16))
 		T(112, y + 1, DB.ENEMIES[list[k]].name)
@@ -470,18 +486,19 @@ func _d_help() -> void:
 		if seen: draw_rect(Rect2(115, y + 5, 5, 5), UI.GOLD)
 		T(126, y + 1, Tutorial.help_name(list[k]), UI.GOLD if seen else UI.INK)
 		if seen: T(350, y + 1, "다시 보기", UI.DIM)
-	UI.keyhint(self, Vector2(108, 248), [["Z", "보기"], ["X", "뒤로"]])
+	UI.more(self, 456, 34, 242, top, 13, list.size())
 
 func _d_set() -> void:
 	for k in SET.size():
-		var y := 14 + k * 19
-		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 3, 360, 19))
+		var y := 14 + k * 17
+		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 2, 360, 17))
 		T(116, y, SET[k][1])
 		T(240, y, set_label(SET[k][0]), UI.GOLD)
-	T(116, 190, "난이도는 언제든 바꿀 수 있습니다.", UI.DIM, UI.small())
-	T(116, 206, "키보드  이동 방향키/WASD · 결정 Z/Enter · 취소 X/Esc · 달리기 Shift", UI.DIM, UI.small())
-	T(116, 220, "게임패드  이동 스틱/십자키 · 결정 A · 취소 B · 메뉴 Y/Start", UI.DIM, UI.small())
-	T(116, 234, "F11  전체 화면 전환", UI.DIM, UI.small())
+	T(116, 172, "난이도는 언제든 바꿀 수 있습니다.", UI.DIM, UI.small())
+	T(116, 187, "키보드  이동 방향키/WASD · 결정 Z/Enter · 취소 X/Esc · 달리기 Shift", UI.DIM, UI.small())
+	T(116, 201, "게임패드  이동 스틱/십자키 · 결정 A · 취소 B · 메뉴 Y/Start", UI.DIM, UI.small())
+	T(116, 215, "대사 빨리 넘기기  E(게임패드 RB)를 누르고 있기", UI.DIM, UI.small())
+	T(116, 229, "F11  전체 화면 전환", UI.DIM, UI.small())
 
 func _d_target() -> void:
 	UI.panel(self, Rect2(270, 60, 200, 20 + G.party.size() * 36), 1.0, true)

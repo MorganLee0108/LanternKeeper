@@ -137,9 +137,20 @@ static func elem(c: CanvasItem, e: String, p: Vector2, known := true) -> void:
 	if known: text(c, p + Vector2(0, 1), DB.ELEM_NAME[e].substr(0, 1), DB.ELEM_COL[e].lightened(0.3), 1, 13, small(), false)
 	else: text(c, p + Vector2(0, 1), "?", DIM, 1, 13, small(), false)
 
+## 글 속의 키 이름을 지금 쓰는 장치에 맞춘다
+static func keys(s: String) -> String:
+	if not G.pad: return s
+	return s.replace("방향키나 WASD", "스틱이나 십자키").replace("방향키", "스틱").replace("E를", "RB를").replace("X", "B").replace("Z", "A").replace("Shift", "X")
+
+static func hint_w(pairs: Array) -> float:
+	var w := -11.0
+	for p in pairs: w += width(keys(p[0]), small()) + width(p[1], small()) + 17
+	return w
+
 static func keyhint(c: CanvasItem, pos: Vector2, pairs: Array) -> void:
 	var x := pos.x
-	for p in pairs:
+	for q in pairs:
+		var p := [keys(q[0]), q[1]]
 		var kw := width(p[0], small()) + 6
 		c.draw_rect(Rect2(x, pos.y, kw, 12), Color("4a3f5c"))
 		c.draw_rect(Rect2(x, pos.y + 11, kw, 1), Color("2a2238"))
@@ -168,3 +179,8 @@ static func bracket(c: CanvasItem, r: Rect2, col: Color) -> void:
 				var dy := 1.0 if sy == 0 else -1.0
 				c.draw_rect(Rect2(q, Vector2(8 * dx, 2 * dy)).abs().grow(g), k)
 				c.draw_rect(Rect2(q, Vector2(2 * dx, 8 * dy)).abs().grow(g), k)
+
+## 목록이 위아래로 더 있으면 화살표로 알린다
+static func more(c: CanvasItem, x: float, y0: float, y1: float, top: int, shown: int, total: int) -> void:
+	if top > 0: c.draw_colored_polygon(PackedVector2Array([Vector2(x - 3, y0), Vector2(x + 3, y0), Vector2(x, y0 - 5)]), GOLD)
+	if top + shown < total: c.draw_colored_polygon(PackedVector2Array([Vector2(x - 3, y1), Vector2(x + 3, y1), Vector2(x, y1 + 5)]), GOLD)

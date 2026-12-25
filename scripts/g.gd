@@ -21,7 +21,7 @@ var objective := ""
 var known_weak := {}             # 적 id -> [속성]
 var bestiary := {}               # 적 id -> 처치 수
 
-var settings := {"bgm": 7, "sfx": 8, "full": false, "text": 1, "diff": 1, "shake": true, "dash": true, "guide": true, "tut": true}
+var settings := {"bgm": 7, "sfx": 8, "full": false, "text": 1, "diff": 1, "shake": true, "dash": true, "guide": true, "tut": true, "ends": 0}   # ends: 본 결말 (1 등불, 2 새벽)
 var bot := false                 # 자동 테스트 모드
 var playing := false
 
@@ -36,6 +36,12 @@ const PADS := {
 	"up": [JOY_BUTTON_DPAD_UP], "down": [JOY_BUTTON_DPAD_DOWN], "left": [JOY_BUTTON_DPAD_LEFT], "right": [JOY_BUTTON_DPAD_RIGHT],
 	"ok": [JOY_BUTTON_A], "back": [JOY_BUTTON_B], "menu": [JOY_BUTTON_Y, JOY_BUTTON_START], "dash": [JOY_BUTTON_X], "prev": [JOY_BUTTON_LEFT_SHOULDER], "next": [JOY_BUTTON_RIGHT_SHOULDER]}
 const AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0]}
+
+var pad := false                 # 마지막 입력이 게임패드인가 (키 안내 글자를 바꾼다)
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey: pad = false
+	elif e is InputEventJoypadButton and e.pressed: pad = true
+	elif e is InputEventJoypadMotion and absf(e.axis_value) >= 0.5: pad = true
 
 var _eaten := -1
 var _rep := {}

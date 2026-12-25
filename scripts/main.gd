@@ -209,7 +209,7 @@ func lamp(_e) -> void:
 		await dialog.say("sys", "등불에 불씨를 옮겼다. 이제 이곳으로 이동할 수 있다.")
 	var o := ["쉬기 (회복 · 저장)", "저장하기", "등불 이동", "떠난다"]
 	dialog.lines = []
-	var c := await dialog.choice(o)
+	var c := await dialog.choice(o, 3)
 	if c == 0:
 		await fade_out(0.4)
 		G.heal_all()
@@ -370,7 +370,7 @@ func _swirl() -> void:
 
 # ================================================================ 연출 API
 func say(who: String, text: String) -> void: await dialog.say(who, text)
-func choice(o: Array) -> int: return await dialog.choice(o)
+func choice(o: Array, cancel := -1) -> int: return await dialog.choice(o, cancel)
 
 func wait(t: float) -> void:
 	if G.bot: return
@@ -468,7 +468,7 @@ func give_tag(id: String) -> void:
 	G.add_tag(id)
 	Snd.jingle("tag")
 	var t: Array = DB.TAGS[id]
-	hud.show_get("Items/Object/Paper", "이름패 '%s' (%d/12)" % [t[0], G.tags.size()], t[1] + "\n" + t[2])
+	hud.show_get("Items/Object/Paper", "이름패 '%s' (%d/12)" % [t[0], G.tags.size()], t[1] + "\n" + t[2], true)
 	await _ack()
 
 func _ack() -> void:
@@ -486,19 +486,24 @@ func _ack() -> void:
 func quest(id: String) -> void:
 	G.setf(DB.QUESTS[id][3])
 	Snd.jingle("quest")
+	hud.jingle_at = Time.get_ticks_msec()
 	G.toast.emit("새 의뢰: " + DB.QUESTS[id][0], "")
 func quest_done(id: String) -> void:
 	G.setf(DB.QUESTS[id][5])
 	Snd.jingle("quest")
+	hud.jingle_at = Time.get_ticks_msec()
 	G.toast.emit("의뢰 완료: " + DB.QUESTS[id][0], "")
 
 func set_objective(t: String) -> void:
+	if t != G.objective: hud.obj_new = Hud.OBJ_NEW
 	G.objective = t
 	hud.obj_t = 6.0
 func tip(t: String) -> void: hud.add_toast(t, "", 7.0)
 
 func credits(ending: String, note: String) -> void:
 	if not G.bot:
+		G.settings.ends |= 2 if G.f("saw_true") else 1      # 본 결말은 저장 칸이 아니라 설정에 남긴다
+		G.save_settings()
 		Snd.music("credits", 1.5)
 		var c := Credits.new()
 		c.ending = ending

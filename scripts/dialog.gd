@@ -31,27 +31,41 @@ func say(w: String, text: String) -> void:
 		open = true
 		G.eat()
 		await get_tree().process_frame
+		var hold := 0.0
 		while true:
 			if G.bot: break
+			if Input.is_action_pressed("next"):      # 누르고 있으면 빨리 넘긴다
+				shown = total
+				hold += get_process_delta_time()
 			var ok: bool = G.hit("ok") or G.hit("back")
 			if shown < total:
 				if ok: shown = total
-			elif ok or (Input.is_action_pressed("next")): break
+			elif ok or hold > 0.08: break
 			await get_tree().process_frame
 	open = false
 	G.eat()
 
-func choice(o: Array) -> int:
+## cancel 이 0 이상이면 X로 그 번호를 고른다. 대사를 넘기던 X가 이어지지 않게 0.2초는 무시한다
+func choice(o: Array, cancel := -1) -> int:
 	opts = o
 	oi = 0
 	open = lines.size() > 0
 	shown = total
 	G.eat()
 	await get_tree().process_frame
+	var t := 0.0
 	while not G.bot:
+		t += get_process_delta_time()
 		if G.nav("up"): oi = posmod(oi - 1, o.size()); Snd.sfx("move")
 		elif G.nav("down"): oi = posmod(oi + 1, o.size()); Snd.sfx("move")
 		elif G.hit("ok"): break
+		elif cancel >= 0 and t > 0.2 and G.hit("back"):
+			oi = cancel
+			Snd.sfx("back")
+			opts = []
+			open = false
+			G.eat()
+			return cancel
 		await get_tree().process_frame
 	Snd.sfx("ok")
 	opts = []
