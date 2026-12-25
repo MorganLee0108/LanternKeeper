@@ -25,6 +25,37 @@ func stage() -> int:
 	if f("depart"): return 1
 	return 0
 
+## 등불에서 쉰 뒤의 짧은 동료 대화. 이야기 구간마다 한 번만, 필요한 동료가 있을 때만 (camp1~3 은 본 표시일 뿐이다)
+func camp() -> void:
+	var n := 0
+	if stage() == 2 and has_h("duri"): n = 1
+	elif stage() == 3 and f("nadim_after") and has_h("duri") and has_h("yeonhwa"): n = 2
+	elif f("truth") and not f("mask_dead") and has_h("duri") and has_h("yeonhwa") and has_h("gangmu"): n = 3
+	if n == 0 or f("camp%d" % n): return
+	setf("camp%d" % n)
+	await w(0.4)
+	match n:
+		1:
+			await s("duri", "있잖아, 한별이는 어떤 애야?")
+			await s("haesol", "거짓말을 잘해. 아침마다 나보다 먼저 일어나 놓고, 방금 깼다고 해.")
+			await s("duri", "착한 거짓말쟁이네. 도둑 소질 있다.")
+			await s("haesol", "...응. 정말 잘 속이거든.")
+		2:
+			await s("yeonhwa", "내 첫 책 맨 앞장에 '스승님께 드립니다'라고 적혀 있어. 내 글씨로.")
+			await s("duri", "좋은 스승님이었나 보네.")
+			await s("yeonhwa", "나는 스승이 있었던 적이 없어. ...그래서 빈칸을 세기 시작한 거야.")
+			await s("haesol", "그 이름도 찾아요. 같이.")
+		3:
+			await s("haesol", "...그 하얀 가면, 한별인 것 같아요.")
+			await s("duri", "그럼 어떻게 싸워? 못 때리잖아!")
+			await s("gangmu", "베는 것이 아니다. 가면만 벗기는 것이다. 내가 앞을 막으마.")
+			await s("yeonhwa", "이름을 돌려주려면, 불러 줄 사람이 가까이 가야 해. 그건 해솔밖에 못 해.")
+			await s("haesol", "네. 이번에는 제가 깨우러 갈게요.")
+	m.autosave()
+
+## 밤이 덮친 뒤의 대등불
+func burnt_out() -> void: await s("haesol", "불이 꺼져 있다. 재가 아직 따뜻하다. ...꼭 다시 올게. 이번에는, 아무것도 태우지 않고.")
+
 # ================================================================ 프롤로그
 func intro() -> void:
 	Snd.music("quiet")
@@ -58,7 +89,9 @@ func intro() -> void:
 	m.tip("이동 방향키  ·  말 걸기/조사 Z  ·  메뉴 X  ·  달리기 Shift")
 
 func ev_home_shelf(_e) -> void:
-	if f("truth"): await s("haesol", "맨 아래 칸에 아이 글씨가 있다. '엄마는 은서, 나는 해솔, 얘는 한별.'")
+	if f("truth"):
+		await s("haesol", "맨 아래 칸에 아이 글씨가 있다. '엄마는 은서, 나는 해솔, 얘는 한별.'")
+		await s("haesol", "...한별은 이걸 먼저 찾았던 거야. 그래서 밥그릇을 세 개...")
 	else: await s("haesol", "등불지기 교본이 꽂혀 있다. 맨 아래 칸은 어째선지 늘 비워 둔다. 왜 그랬더라?")
 func ev_home_table(_e) -> void:
 	if f("truth"): await s("haesol", "밥그릇이 세 개. 이제는 누구 것인지 안다.")
@@ -69,7 +102,7 @@ func ev_home_drawer(_e) -> void:
 		setf("home_gold")
 		await s("haesol", "비상금을 찾았다. 한별이 몰래 모으던 거지만... 나중에 갚자.")
 		await m.give_gold(40)
-	else: await s("haesol", "여자 어른의 비녀가 하나 들어 있다. 누구 것인지 모르겠다.")
+	else: await s("haesol", "어머니의 비녀다. 이제는 누구 것인지 안다." if f("truth") else "여자 어른의 비녀가 하나 들어 있다. 누구 것인지 모르겠다.")
 
 func ev_yeoul_exit(_e) -> void: await s("haesol", "무진 할아버지가 먼저야. 광장 등불 앞에 계실 거야.")
 func ev_village_lantern(_e) -> void:
@@ -177,12 +210,13 @@ func ev_road_deny(_e) -> void: await s("haesol", "더 가면 푸른숲이야. �
 
 # ---------------------------------------------------------------- 마을 사람
 func ev_shop_yeoul(_e) -> void:
-	await s("merchant", "어서 와! 없는 것 빼고 다 있는 만복이네야." if stage() < 5 else "밤이 길어져도 장사는 해야지. 자, 골라 봐.")
+	await s("merchant", "어서 와! 없는 것 빼고 다 있는 만복이네야." if not f("nightfall") else "밤이 길어져도 장사는 해야지. 자, 골라 봐.")
 	await m.shop("yeoul")
 func ev_smith(_e) -> void:
 	if stage() == 0: await s("smith", "검은 휘두르는 게 아니라 맡기는 거다. 약한 곳을 찾으면 검이 알아서 들어가지.")
-	elif stage() < 5: await s("smith", "불가마 산에 진짜 장인이 산다더라. 칼 안 만드는 대장장이였다는데... 응? 이름이 뭐였지?")
-	else: await s("smith", "이름을 새겨 달라는 사람이 부쩍 늘었어. 문패에, 숟가락에, 신발에까지. 잊히기 싫은 게지.")
+	elif f("nightfall"): await s("smith", "이름을 새겨 달라는 사람이 부쩍 늘었어. 문패에, 숟가락에, 신발에까지. 잊히기 싫은 게지.")
+	elif stage() < 3: await s("smith", "불가마 산에 진짜 장인이 산다더라. 칼 안 만드는 대장장이였다는데... 응? 이름이 뭐였지?")
+	else: await s("smith", "창고에서 똑같이 생긴 검이 두 자루 나왔다. 하나는 네 건데, 하나는... 내가 왜 두 자루를 만들었지?")
 func ev_granny(_e) -> void:
 	if stage() == 0:
 		await s("granny", "허리야... 이름이 가물가물한 게 나이 탓인지, 안개 탓인지.")
@@ -212,21 +246,26 @@ func ev_herb2(_e) -> void: await herb(2)
 func ev_herb3(_e) -> void: await herb(3)
 func ev_kid(_e) -> void:
 	if stage() == 0: await s("kid", "한별이가 나한테 구슬 준댔어! 오늘 꼭 준댔는데!")
-	elif stage() < 5: await s("kid", "누가 나한테 구슬 준댔는데... 누구였지? 꿈이었나?")
+	elif stage() == 1: await s("kid", "누가 나한테 구슬 준댔는데... 누구였지? 꿈이었나?")
+	elif not f("nightfall"): await s("kid", "구슬이 하나 남아. 내 건 열 갠데, 왜 열한 개지?")
 	else: await s("kid", "나 매일 자기 전에 내 이름 백 번 불러! 콩이, 콩이, 콩이...")
 func ev_aunt(_e) -> void:
 	if stage() == 0: await s("aunt", "너희 둘은 볼수록 똑같구나. 자, 떡 식기 전에 한별이도 불러오렴.")
+	elif stage() == 2: await s("aunt", "숲이 환해졌더구나. 그런데 숲 너머 집에서 아이 신발을 내놨어. 누구 건지 모르겠다면서.")
 	elif stage() < 5: await s("aunt", "해솔아, 떡을 했는데... 이상하지, 왜 두 사람 몫을 쌌을까?")
 	else: await s("aunt", "네 어머니가... 아니, 이상한 소리를 했네. 네 어머니를 내가 알 리가 없는데. 왜 눈물이 나지?")
 func ev_farmer(_e) -> void:
 	if f("nightfall"): await s("farmer", "해가 안 뜨니 싹도 안 나. 그래도 물은 준다. 이름 붙여 준 녀석들이거든.")
 	else: await s("farmer", "안개가 밭까지 내려온 해에는 꼭 한 사람 몫이 남아. 거름 준 기억은 나는데 누구 밭인지를 모르겠단 말이야.")
-func ev_guard(_e) -> void: await s("guard", "남쪽이 숲길이다. 적은 뒤에서 덮쳐라. 놈들이 모를 때 치면 불씨를 하나 더 얻고 시작한다." if stage() < 5 else "마을은 내가 지킨다. 너는 가서... 어쨌든 돌아와라.")
+func ev_guard(_e) -> void:
+	if f("nightfall"): await s("guard", "마을은 내가 지킨다. 너는 가서... 어쨌든 돌아와라.")
+	elif f("truth"): await s("guard", "무진 어르신이 어젯밤 내내 광장에 서 계셨다. 등불을 등지고. 그런 모습은 처음 봤다.")
+	else: await s("guard", "남쪽이 숲길이다. 적은 뒤에서 덮쳐라. 놈들이 모를 때 치면 불씨를 하나 더 얻고 시작한다.")
 
 # ================================================================ 1장
 func ev_den_deny(_e) -> void: await s("haesol", "굴이 있다. 안에서 코 고는 소리가 들려. 지금은 볼일이 없다.")
 func ev_den_sign(_e) -> void: await s("sys", "'너구리굴. 사람 출입 금지. 먹을 것은 환영.'")
-func ev_shrine_deny(_e) -> void: await s("haesol", "사당으로 가는 길이 안개로 막혔다. 길잡이등이 있어야 지나갈 수 있어. 먼저 도둑을 쫓자!" if f("thief") else "안개가 짙다.")
+func ev_shrine_deny(_e) -> void: await s("haesol", "사당으로 가는 길이 안개로 막혔다. 길잡이등이 있어야 지나갈 수 있어. 먼저 도둑을 쫓아가자!" if f("thief") else "안개가 짙다.")
 func ev_fog_deny(_e) -> void: await s("haesol", "동쪽 길은 안개로 막혀 있다. 숲의 등불을 밝혀야 걷힐 것 같다.")
 
 func ev_thief(_e) -> void:
@@ -256,7 +295,7 @@ func ev_den_boss(_e) -> void:
 	await s("duri", "나잖아! 왕초가 주워서 키운 두리! 엊그제까지 같이 떡 훔쳤잖아!")
 	d.face(m.world.player.position)
 	await s("duri", "...너. 등불 주인이지? 미안. 안개가 왕초 머릿속을 지워 버렸어. 등불이면 될 줄 알았는데...")
-	await s("haesol", "...잊혀지는 게 어떤 기분인지 알아. 비켜, 내가 깨워 볼게.")
+	await s("haesol", "...잊히는 게 어떤 기분인지 알아. 비켜, 내가 깨워 볼게.")
 	await s("duri", "혼자는 안 돼! 나도 싸울 거야!")
 	G.join("duri")
 	Snd.sfx("encounter")
@@ -269,9 +308,10 @@ func ev_den_boss(_e) -> void:
 	await s("boss_racoon", "...으으, 머리야. 두리야, 떡은 가져왔냐?")
 	await s("duri", "왕초오오! 바보! 멍청이! 떡은 왕초가 다 먹었잖아!")
 	await s("boss_racoon", "껄껄. 거기 너, 신세를 졌구나. 안개가 스미니 제일 소중한 이름부터 빠져나가더라. 무서운 놈이야.")
-	await s("duri", "저기, 등불 돌려줄게. 그리고... 나도 데려가. 네가 찾는다는 한별이라는 애, 나도 찾아 줄게.")
+	await s("haesol", "제 쌍둥이도 그렇게 사라졌어요. 한별이요. 이제 저밖에 기억 못 해요.")
+	await s("duri", "저기, 등불 돌려줄게. 그리고... 나도 데려가. 그 한별이라는 애, 나도 같이 찾아 줄게.")
 	await s("haesol", "왜?")
-	await s("duri", "너 아까 '잊혀지는 게 어떤 기분인지 안다'고 했잖아. 그런 말 하는 애를 혼자 보내면 왕초한테 맞거든.")
+	await s("duri", "너 아까 '잊히는 게 어떤 기분인지 안다'고 했잖아. 그런 말 하는 애를 혼자 보내면 왕초한테 맞거든.")
 	await give("k_lamp")
 	setf("duri_in")
 	Snd.jingle("join")
@@ -281,7 +321,8 @@ func ev_den_boss(_e) -> void:
 	m.autosave()
 
 func ev_boss_racoon(_e) -> void:
-	if f("q_honey_done"):
+	if f("q_honey_done") and f("nightfall"): await s("boss_racoon", "두리야, 떡은 됐다. 사람만 챙겨 와라.")
+	elif f("q_honey_done"):
 		await s("boss_racoon", "달수 영감이 가르쳐 준 재주넘기, 보여 줄까? 이얍! ...으악, 허리!")
 	elif not f("q_honey"):
 		await s("boss_racoon", "몸이 영 돌아오질 않아. 산꿀 한 단지만 먹으면 살아날 것 같은데 말이야.")
@@ -337,7 +378,8 @@ func ev_shrine_boss(_e) -> void:
 
 func ev_big_lantern1(_e) -> void:
 	if f("ch1_done"):
-		await s("haesol", "봄의 등불이 타고 있다. 불 속에서 누군가 웃은 것 같다.")
+		if f("nightfall"): await burnt_out()
+		else: await s("haesol", "봄의 등불이 타고 있다. 불 속에서 누군가 웃은 것 같다.")
 		return
 	if not f("bamboo_dead"): return
 	await s("haesol", "길잡이등의 불씨를 옮길게.")
@@ -370,7 +412,7 @@ func ev_big_lantern1(_e) -> void:
 # ================================================================ 2장
 func ev_dunes_deny(_e) -> void: await s("haesol", "사막은 무턱대고 들어갈 곳이 아니야. 마을에서 이야기를 더 들어 보자. 북동쪽 큰 집 벽 앞에 누가 있던데.")
 func ev_snow_deny(_e) -> void: await s("sys", "북쪽 고갯길은 모래폭풍으로 막혀 있다. 사막의 등불을 밝혀야 잦아들 것 같다.")
-func ev_dry_well(_e) -> void: await s("sys", "마을의 샘. 맑은 물이 찰랑인다. 테두리에 '백 번째 우물'이라고 새겨져 있다." if f("ch2_done") else "물이 거의 말랐다. 테두리에 '백 번째 우물'이라고 새겨져 있다. 판 사람의 이름은 깎여 있다.")
+func ev_dry_well(_e) -> void: await s("sys", "마을의 샘. 맑은 물이 찰랑인다. 테두리에 '백 번째 우물'이라고 새겨져 있다." if f("ch2_done") else "물이 거의 말랐다. 테두리에 '백 번째 우물'이라고 새겨져 있다. 판 사람의 이름이 있을 자리는 매끈하다.")
 func ev_name_wall(_e) -> void: await s("sys", "마을 사람들의 이름을 새긴 벽이다. 군데군데 매끈하게 비어 있다. 지운 것이 아니라, 처음부터 없었던 것처럼." + ("\n'모래'가 있던 자리도 비어 있다." if f("ch2_done") else ""))
 
 func ev_yeonhwa_meet(_e) -> void:
@@ -387,7 +429,7 @@ func ev_yeonhwa_meet(_e) -> void:
 	y.show_emote(22)
 	await s("yeonhwa", "잠깐. 너는 기억한다고? 그건... 그건 있을 수 없는 일이야. 어떻게?")
 	await s("haesol", "이걸 갖고 있어서인 것 같아요. 한별의 이름패.")
-	await s("yeonhwa", "이름이 물건에 남아 있으면 잊지 않는다... 그래, 그거였어!")
+	await s("yeonhwa", "이름이 새겨진 물건을 몸에 지니고 있으면, 잊지 않는다... 그래, 그거였어!")
 	await s("duri", "저기요, 우리 유적에 등불 켜러 가는데요. 학자님은 불 쏠 줄 알아요?")
 	await s("yeonhwa", "불도 얼음도, 상처를 아물리는 것도. 대신 조건이 있어. 본 것을 전부 기록하게 해 줘.")
 	G.join("yeonhwa")
@@ -396,8 +438,33 @@ func ev_yeonhwa_meet(_e) -> void:
 	m.world.sync_followers()
 	Snd.jingle("join")
 	await s("sys", "연화가 동료가 되었다!")
+	await meet_morae()
 	obj("남쪽 모래언덕을 지나 모래 유적으로 가자.")
 	m.autosave()
+
+## 유적으로 떠나기 전에 모래를 꼭 만나게 한다. 만난 뒤에는 원래 자리로 돌려보낸다 (말 걸 수 있는 칸은 그대로이므로)
+func meet_morae() -> void:
+	if f("morae_tag"): return
+	var p: Actor = m.world.player
+	var mo: Actor = a("morae")
+	if mo == p:      # 지도에 없으면 대화만
+		await ev_morae(null)
+		return
+	var home := mo.position
+	var hd := mo.dir
+	if home.distance_to(p.position) > 28.0:
+		var to := p.position + Vector2(0, 18)
+		for o in [Vector2(0, 18), Vector2(-18, 0), Vector2(18, 0), Vector2(0, -18)]:
+			if m.world.free_at(p.position + o):
+				to = p.position + o
+				break
+		await m.walk(mo, to, 110)
+	mo.face(p.position)
+	p.face(mo.position)
+	await ev_morae(null)
+	await m.walk(mo, home, 110)
+	mo.position = home
+	mo.dir = hd
 
 func ev_dtrader(_e) -> void:
 	if not f("q_bag"):
@@ -410,6 +477,7 @@ func ev_dtrader(_e) -> void:
 		await tag("karim")
 		await m.give_gold(300)
 		await m.quest_done("bag")
+	elif f("nightfall"): await s("dtrader", "외상 장부를 읽어 주고 있네. 빚쟁이 이름이 이렇게 반가울 줄이야.")
 	else: await s("dtrader", "자, 구경하게. 사막에서는 준비한 만큼 산다네.")
 	await m.shop("desert")
 func ev_bag(_e) -> void:
@@ -423,21 +491,32 @@ func ev_nadim(_e) -> void:
 		if not f("nadim_after"):
 			setf("nadim_after")
 			await s("dmother", "샘이 다시 솟았어요! 정말 고마워요. 이제 살았어요.")
-			await s("haesol", "다행이에요. 모래도 좋아하겠네요. 어디 갔어요?")
-			await s("dmother", "모래요? 모래야 사방에 있죠, 사막인걸요.")
-			m.world.player.show_emote(22)
-			await s("haesol", "...아니, 따님이요. 볼에 보조개가 하나만 파이는.")
+			if f("morae_tag"):
+				await s("haesol", "다행이에요. 모래도 좋아하겠네요. 어디 갔어요?")
+				await s("dmother", "모래요? 모래야 사방에 있죠, 사막인걸요.")
+				m.world.player.show_emote(22)
+				await s("haesol", "...아니, 따님이요. 볼에 보조개가 하나만 파이는.")
+			else:      # 예전 저장: 모래를 만나지 않고 등불을 켠 경우
+				await s("dmother", "그런데 물통 끈에 이런 나무패가 묶여 있었어요. '모래'? 모래야 사방에 있죠, 사막인걸요.")
+				await tag("morae")
+				m.world.player.show_emote(22)
+				await s("haesol", "...사람 이름이에요. 볼에 보조개가 하나만 파이는, 따님 이름이요.")
 			await s("dmother", "저는 딸이 없는데요?")
 			Snd.music("sad")
 			await s("dmother", "...이상하네. 왜 물통을 두 개 들고 나왔을까.")
-			await s("yeonhwa", "해솔. 이름의 벽에 빈칸이 하나 늘었어. 어제까지는... 있었는데.")
-			await s("duri", "우리가... 등불을 켠 날이야.")
-			await s("haesol", "(모래가 준 이름패가 뜨겁다. 한별의 것과 똑같이.)")
+			await s("yeonhwa", "해솔. 이름의 벽에 빈칸이 하나 늘었어. 내 기록장에는 '모래, 보조개 하나'라고 적혀 있는데...")
+			await s("yeonhwa", "내 글씨인데, 얼굴이 떠오르질 않아.")
+			await s("duri", "나도. 모래라고 하면... 그냥 모래야. 우리가 등불을 켠 날부터.")
+			await s("duri", "...잠깐. 그럼 숲에서는? 숲의 등불도 우리가 켰잖아.")
+			await s("haesol", "...누구였을까. 나는 패를 안 갖고 있었어. 그래서, 아무도 떠오르지 않아.")
+			await s("haesol", "(모래의 이름패가 뜨겁다. 한별의 것과 똑같이.)")
 			await s("haesol", "(등불이... 켜지면서, 데려간 거야?)")
-			obj("북쪽 흰고개를 넘어 눈마루로 가자. 등불의 진실을 알아내야 한다.")
-			await m.chapter("제2장", "백 번째 우물", "끝")
+			if not f("gangmu_met"):      # 소식을 늦게 전한 경우 목표를 되돌리지 않는다
+				obj("흰고개를 넘어 눈마루로 가서 등불의 진실을 알아내자.")
+				await m.chapter("제2장", "백 번째 우물", "끝")
 			Snd.music("dtown")
 			m.autosave()
+		elif f("nightfall"): await s("dmother", "어두우니 물통 두 개를 문 앞에 뒀어요. 누가 찾아올 것 같아서요.")
 		else: await s("dmother", "물 드릴까요? 두 개나 떠 왔거든요. ...왜 두 개일까요.")
 	else: await s("dmother", "샘이 말라 가요. 우리 모래가 제일 먼저 일어나 물을 긷는데, 요즘은 빈 통만 들고 와요.")
 func ev_morae(_e) -> void:
@@ -451,15 +530,20 @@ func ev_morae(_e) -> void:
 		a("morae").show_emote(27)
 	else: await s("morae", "이름패 잃어버리면 안 돼요! 돌아오면 엄마 물 한 통 다 줄게요!")
 func ev_hunter(_e) -> void:
-	if f("q_hunt1_done"): await s("hunter", "모래왕을 잡은 사람과 한자리에 있다니. 자랑해도 되지?")
+	if f("q_hunt1_done") and f("nightfall"): await s("hunter", "사냥은 접었다. 지금은 집집마다 돌며 이름을 부른다. 대답이 없는 집은, 두 번 부르고.")
+	elif f("q_hunt1_done"): await s("hunter", "모래왕을 잡은 사람과 한자리에 있다니. 자랑해도 되지?")
 	elif f("hunt1_kill"):
 		await s("hunter", "모래왕을 쓰러뜨렸다고? 정말로? 하하! 약속한 상이다.")
+		await s("haesol", "놈이 자던 자리에 부러진 화살이 있었어요.")
+		await s("hunter", "...내 것이 아니야. 나를 밀어내고, 대신 물린 사람이 있었어. 이름은 안 떠오르지만.")
+		await s("hunter", "이제 혼자였다고는 말하지 않겠어.")
 		await give("ac_exp")
 		await m.give_gold(500)
 		setf("q_hunt1")
 		await m.quest_done("hunt1")
 	elif not f("q_hunt1"):
 		await s("hunter", "모래언덕 동남쪽에 '모래왕'이라는 도마뱀이 산다. 나는 두 번 졌어. 얼음과 번개를 싫어한다는 건 알아냈지.")
+		await s("hunter", "이상한 건, 내 활이 두 벌이라는 거야. 나는 늘 혼자 다녔는데.")
 		await m.quest("hunt1")
 	else: await s("hunter", "서두르지 마라. 놈은 어디 안 간다. 네가 강해지면 그때 가.")
 func ev_hasim(_e) -> void:
@@ -491,6 +575,7 @@ func ev_ruins_door(_e) -> void:
 func ev_ruins_boss(_e) -> void:
 	await s("yeonhwa", "벽화를 봐. 사람들이 줄을 서서... 나무패를 불에 던지고 있어.")
 	await s("haesol", "나무패... 이름패?")
+	await s("yeonhwa", "그런데 이상해. 불에... 입이 그려져 있어.")
 	m.world.shake(3, 0.6)
 	Snd.sfx("rock")
 	await s("duri", "이야기는 나중에! 저 외눈이 우릴 보고 있다고!")
@@ -501,11 +586,12 @@ func ev_ruins_boss(_e) -> void:
 	obj("유적의 대등불을 밝히자.")
 func ev_big_lantern2(_e) -> void:
 	if f("ch2_done"):
-		await s("haesol", "불빛이 흔들릴 때마다 아이의 웃음소리가 들린다.")
+		if f("nightfall"): await burnt_out()
+		else: await s("haesol", "불빛이 흔들릴 때마다 아이의 웃음소리가 들린다.")
 		return
 	if not f("cyclop_dead"): return
 	await s("yeonhwa", "잠깐, 해솔. 저 벽화가 마음에 걸려. 정말 켜도 되는 걸까?")
-	await s("haesol", "...켜지 않으면 샘이 마르고 마을이 안개에 먹혀. 모래랑 약속했어.")
+	await s("haesol", "...켜지 않으면 샘이 마르고 마을이 안개에 먹혀요. " + ("모래랑 약속했어요." if f("morae_tag") else "다들 물을 기다리고 있어요."))
 	await m.flash(Color(1, 0.8, 0.45), 1.0)
 	setf("ch2_done")
 	Snd.jingle("lamp")
@@ -535,9 +621,10 @@ func ev_gangmu_meet(_e) -> void:
 	Snd.sfx("tele")
 	m.world.refresh()
 	await s("duri", "말 되게 짧네. 서쪽 천막... 아니, 동쪽 천막이 저 아저씨 집이래. 들어가 볼까?")
-	obj("얼어붙은 호수 북쪽으로 가자. 강무의 오두막(동쪽 천막)도 살펴보자.")
-func ev_gangmu_letter(_e) -> void:
-	await s("sys", "서랍 속에 닳아 해진 편지가 있다. 수백 번은 펼쳐 본 것 같다.")
+	obj("호수 북쪽으로 가자. 동쪽 천막인 강무의 오두막도 살펴보자.")
+## 오두막 서랍에서 읽거나(e 있음), 읽지 않았으면 강무가 직접 건넨다(null)
+func ev_gangmu_letter(e) -> void:
+	await s("sys", ("서랍 속에 닳아 해진 편지가 있다." if e != null else "닳아 해진 편지를 받아 들었다.") + " 수백 번은 펼쳐 본 것 같다.")
 	await s("sys", "'강무에게. 이 글은 네가 쓴 것이다. 너에게는 딸이 있었다. 이름은 소희. 여덟 살이다.'")
 	await s("sys", "'올해의 이름으로 소희가 뽑혔다. 내일 아침이면 너는 이 아이를 잊는다. 그러니 적어 둔다.'")
 	await s("sys", "'소희는 바람개비를 좋아한다. 웃을 때 콧등을 찡그린다. 너를 아빠라고 부른다. 잊어도, 지켜라.'")
@@ -550,16 +637,20 @@ func ev_shop_snow(_e) -> void:
 func ev_nunsol(_e) -> void:
 	if f("hunt2_kill") and not f("q_hunt2_done"):
 		await s("eskimo", "폭군이 쓰러졌다고! 이제 썰매길이 열리겠구먼. 약소하지만 받게.")
+		await s("eskimo", "놈이 누웠던 자리에 썰매 방울이 있더군. 개들이 그걸 보고 한참을 울었어. 화롯가 처자에게 주려 하네.")
 		await give("elixir")
 		await m.give_gold(900)
 		setf("q_hunt2")
 		await m.quest_done("hunt2")
 	elif not f("q_hunt2"):
 		await s("eskimo", "호수 서북쪽에 '설원의 폭군'이 자리를 잡았네. 덩치에 비해 불에 약하지. 쫓아 주면 사례하겠네.")
+		await s("eskimo", "그 길로 썰매가 다녔는데, 언제부터 끊겼는지 아무도 기억을 못 하네.")
 		await m.quest("hunt2")
+	elif f("nightfall"): await s("eskimo", "마을 사람이 모두 한자리에 모였네. 추우니 붙어 앉고, 붙어 앉으니 이름을 묻게 되더군.")
 	else: await s("eskimo", "강무 그 친구, 십 년째 저러고 있어. 등불 곁을 지키면서 등불을 미워하지. 묘한 사람이야.")
 func ev_swoman(_e) -> void:
-	if f("q_soup_done"): await s("swoman", "썰매 개들이 아직도 고운이 목소리를 기다려요. 개들은 잊지 않나 봐요.")
+	if f("q_soup_done") and f("nightfall"): await s("swoman", "화로를 끄지 않을 거예요. 길 잃은 사람이 보고 오게요.")
+	elif f("q_soup_done"): await s("swoman", "썰매 개들이 아직도 고운이 목소리를 기다려요. 개들은 잊지 않나 봐요.")
 	elif not f("q_soup"):
 		await s("swoman", "얼음낚시 나간 영감님이 아침부터 굶고 있을 텐데... 이 국수 좀 전해 주겠어요? 식기 전에요!")
 		await give("k_soup")
@@ -578,7 +669,7 @@ func ev_ice_fisher(_e) -> void:
 		await s("fisher", "오오, 국수! 후루룩... 아직 뜨끈하구먼! 살았다!")
 		await s("fisher", "화롯가 처자에게 고맙다 전해 주게. 줄 것도 있다고.")
 	else: await s("fisher", "쉿. 물고기가 도망간다. 얼음 위에서는 한번 미끄러지면 벽까지 간다네.")
-func ev_sled(_e) -> void: await s("sgirl", "썰매 개들 이름이요? 하나, 둘, 셋... 고운 언니가 지어 준 이름이에요!")
+func ev_sled(_e) -> void: await s("sgirl", "썰매 개들 이름이요? 하나, 둘, 셋이요! 진짜 이름이에요. 고운 언니가 지어 줬어요!")
 
 func ev_duel(e) -> void:
 	var ps: Vector2 = m.world.player.position
@@ -598,6 +689,7 @@ func ev_duel(e) -> void:
 	await s("haesol", "저도 등불에 동생을 빼앗겼어요. 아니, 쌍둥이요. 저는 기억해요. 그래서 찾을 거예요.")
 	await s("gangmu", "...찾는다고. 잊지 않은 자가 있었다니.")
 	await s("gangmu", "이 팔은 등불을 막다가 안개에 물들었다. 쓸 데가 있다면, 써라. 나도... 그 아이의 얼굴을 보고 싶다.")
+	if not f("read_letter"): await hand_letter()
 	G.join("gangmu")
 	m.unspawn(g)
 	m.world.sync_followers()
@@ -607,6 +699,11 @@ func ev_duel(e) -> void:
 	obj("얼음 동굴을 지나 설원의 대등불로 가자.")
 	m.resume_music()
 	m.autosave()
+
+## 편지를 읽지 않고 지나온 경우
+func hand_letter() -> void:
+	await s("gangmu", "...읽어라. 나는 외울 만큼 읽었다.")
+	await ev_gangmu_letter(null)
 
 func ev_ice_hint(_e) -> void: await s("sys", "'얼음 위의 걸음은 벽이 정한다.\n멈출 곳을 먼저 보고, 그다음에 발을 떼라.'")
 func ev_ice_boss(_e) -> void:
@@ -619,7 +716,8 @@ func ev_ice_boss(_e) -> void:
 	obj("설원의 대등불 앞으로 가자.")
 func ev_big_lantern3(_e) -> void:
 	if f("ch3_done"):
-		await s("haesol", "작지만 따뜻한 불이다. 아무도 데려가지 않은 불.")
+		if f("nightfall"): await burnt_out()
+		else: await s("haesol", "작지만 따뜻한 불이다. 아무도 데려가지 않은 불.")
 		return
 	if not f("ice_dead"): return
 	await s("yeonhwa", "켜면 누군가 사라져. 켜지 않으면 이 마을이 얼어붙어. ...어떻게 하지?")
@@ -632,9 +730,9 @@ func ev_big_lantern3(_e) -> void:
 	await s("gangmu", "우리...? 안개 너머에, 사라진 사람들이 있다는 말이냐!")
 	await s("mask", "있다. 아무도 불러 주지 않는 곳에. 춥고, 조용한 곳에.")
 	await s("haesol", "(그럼 한별도, 모래도... 거기에.)")
-	await s("haesol", "...방법이 하나 떠올랐어. 이름이 아니라 기억을 태우면 어떨까. 누군가를 통째로가 아니라, 내 것 한 조각만.")
+	await s("haesol", "...방법이 하나 떠올랐어요. 이름이 아니라 기억을 태우면 어떨까요. 누군가를 통째로가 아니라, 내 것 한 조각만.")
 	await s("yeonhwa", "해솔, 그건...!")
-	await s("haesol", "괜찮아. 내 거니까.")
+	await s("haesol", "괜찮아요. 제 거니까요.")
 	await m.flash(Color(1, 0.9, 0.7), 1.2)
 	await m.narrate(["해솔은 한 조각을 불에 넣었다.", "여름밤, 누군가 불러 주던 자장가의 뒷소절.\n누가 불러 주었는지는 이미 잊은 노래였다."])
 	setf("ch3_done")
@@ -649,6 +747,8 @@ func ev_big_lantern3(_e) -> void:
 	await s("duri", "해솔... 자장가, 기억나?")
 	await s("haesol", "앞소절은. ...뒤는, 이제 모르겠어.")
 	await s("gangmu", "이 이상은 너 혼자 태우게 두지 않겠다.")
+	if not f("read_letter"): await hand_letter()      # 예전 저장
+	await s("yeonhwa", "이상한 게 하나 더 있어. 가장 오래된 기록에는 안개 이야기가 없어. 안개는 등불이 생긴 뒤에야 나타나.")
 	await s("yeonhwa", "'올해의 이름'을 고르는 사람이 있다고 했지. 네 마을에도 있을 거야. 등불을 지키는, 가장 오래된 사람.")
 	await s("haesol", "...무진 할아버지.")
 	Snd.music("icecave")
@@ -664,7 +764,7 @@ func truth() -> void:
 	a("mujin").show_emote(20, 2)
 	await s("mujin", "...눈마루까지 다녀왔구나.")
 	await s("haesol", "올해의 이름. 할아버지가 고르신 거예요?")
-	await s("mujin", "제비를 뽑는다. 해마다 하나씩. 백 년 동안 등불지기가 해 온 일이다. 불에 이름패를 넣으면 그 사람은... 모두의 기억에서 사라지지.")
+	await s("mujin", "제비를 뽑는다. 해마다 하나씩. 백 년 동안 등불지기가 해 온 일이다. 패를 거두어 불에 넣으면, 그 사람은... 모두의 기억에서 사라지지.")
 	await s("mujin", "그 대신 마을은 한 해를 산다. 나는 마흔세 개의 이름을 넣었다. 마흔세 명이 누구였는지, 나도 모른다. 숫자만 안다.")
 	await s("gangmu", "네놈이...!")
 	await s("haesol", "강무 씨. ...왜 한별이었어요?")
@@ -675,16 +775,35 @@ func truth() -> void:
 	Snd.music("sad")
 	m.world.player.show_emote(22, 2)
 	await s("haesol", "...네?")
-	await s("mujin", "나는 '해솔'이라 새겨진 패를 불에 넣었다. 그런데 그날, 그 패를 지니고 있던 아이는... 네가 아니었지.")
+	await s("mujin", "뽑힌 이름은 장부에 적는다. 패를 태우고 나면 그 글씨까지 지워지지. 그런데 그날 밤 펴 본 장부에는 그대로 있었다. '해솔'.")
+	await s("mujin", "사라졌어야 할 네가, 내 앞에 서서 한별을 찾고 있었고. 그제야 알았다.")
+	await s("mujin", "불은 글자를 읽지 않는다. 패를 건넨 사람을 먹는다. 그날 '해솔'의 패를 건넨 아이는... 네가 아니었던 게지.")
 	await s("haesol", "이름패... 바꾸자고...")
+	await s("mujin", "등불제 전에 장부 궤가 열려 있었다. 먼지 위에 작은 손자국이 있더구나.")
 	await m.flashback("hanbyeol", ["쌍둥인데 뭐 어때! 오늘 하루만 네가 '한별', 내가 '해솔'. 응?", "꼭 갖고 있어야 해. 잃어버리면 안 돼.", "내 이름패, 꼭 갖고 있어. 약속."])
 	await s("haesol", "알고... 있었던 거야. 한별은, 전부 알고 있었어...")
 	m.world.player.show_emote(16, 3)
 	await s("duri", "해솔...")
-	await s("mujin", "너희 어머니 은서도 그렇게 갔다. 뽑힌 것은 다섯 살 난 너희 중 하나였는데, 자기 패를 대신 넣더구나.")
+	await w(0.6)
+	await s("mujin", "너희 어머니도 그렇게 갔다. 나는 기억하지 못한다. 이 쪽지가 남았을 뿐이다.")
+	await s("sys", "'은서. 뽑힌 아이 대신 제 패를 냅니다. 다섯 살 난 해솔과 한별에게는, 말하지 마세요.'")
 	await s("haesol", "어머니...? 제게, 어머니가...")
-	await s("mujin", "나를 베어도 좋다. 허나 불가마 산의 마지막 등불이 꺼지면 온 땅이 밤에 잠긴다. 그 가면 쓴 아이가 지금 그리로 가고 있다.")
+	await w(0.8)
+	if f("nadim_after") and f("morae_tag"):
+		await s("haesol", "...그럼 모래는요. 모래는 제비도 뽑지 않았잖아요.")
+		await s("mujin", "대등불은 오래 굶었다. 제비를 기다리지 않아. 등불지기가 패를 받아 들고 불을 켜면, 불에 건넨 것과 같다.")
+		m.world.player.show_emote(16, 2)
+		await s("haesol", "...제가 받았어요. 꼭 돌려 달라고 했는데.")
+	else:
+		await s("haesol", "...제가 켠 대등불은요. 거기서는 제비도 뽑지 않았잖아요.")
+		await s("mujin", "대등불은 오래 굶었다. 제비를 기다리지 않아. 건넨 패가 없으면, 가장 가까운 사람을 먹지.")
+	await s("mujin", "알고도 너를 보냈다. 불이 꺼지면 모두 죽는다고, 나 자신을 속이면서.")
+	await w(0.6)
+	await s("mujin", "나를 베어도 좋다. 허나 불가마 산의 마지막 등불이 꺼지면 온 땅이 밤에 잠긴다.")
+	await s("mujin", "어젯밤 하얀 가면을 쓴 아이가 광장의 등불을 한참 보다 갔다. 불가마 산 쪽이었다.")
+	await s("haesol", "(그 목소리. 내 옆에 있으면 가면이 아프다던... 설마.)")
 	await s("haesol", "...베지 않아요. 할아버지가 잊은 마흔세 명을, 할아버지도 기억해야 하니까요.")
+	await s("gangmu", "네가 베지 않겠다면, 내 창도 참겠다. ...오늘은.")
 	await s("haesol", "이름을 태우지 않고 밤을 끝낼 방법을 찾을 거예요. 전부 데려올 거예요. 한별도, 어머니도, 전부.")
 	await s("gangmu", "화산으로 가는 눈길을 터놓겠다. 눈마루의 동쪽이다.")
 	setf("truth")
@@ -703,7 +822,7 @@ func ev_vsmith(_e) -> void:
 		return
 	if not f("q_ore"):
 		await s("vsmith", "용암굴에 '불꽃 원석'이라는 붉은 돌이 있어. 세 개만 있으면 평생 못 만든 물건을 만들 수 있는데...")
-		await s("vsmith", "스승님께 배운 마지막 담금질이야. 스승님 성함이... 참나, 제자가 스승 이름을 잊다니.")
+		await s("vsmith", "스승님께 배운 마지막 담금질이야. 스승님 성함이... 나 참, 제자가 스승 이름을 잊다니.")
 		await m.quest("ore")
 	if G.has_item("k_ore", 3):
 		G.add_item("k_ore", -3)
@@ -775,7 +894,7 @@ func ev_mask_boss(_e) -> void:
 	setf("nightfall")
 	Snd.music("", 0.5)
 	await m.fade_out(1.2)
-	await m.narrate(["마지막 등불이 꺼졌다.", "안개가 산을, 사막을, 설원을, 숲을 덮었다.\n해는 뜨지 않았다.", "그리고 안개는, 등불지기를 삼켰다."])
+	await m.narrate(["마지막 등불이 꺼졌다.\n먼저 밝힌 세 불도, 뿌리를 잃은 듯 하나씩 꺼졌다.", "안개가 산을, 사막을, 설원을, 숲을 덮었다.\n해는 뜨지 않았다.", "그리고 안개는, 등불지기를 삼켰다."])
 	await m.chapter("제4장", "이제 돌려줄게", "끝")
 	G.heal_all()
 	m.load_map("fogtown")
@@ -783,6 +902,7 @@ func ev_mask_boss(_e) -> void:
 	await m.fade_in(1.0)
 	await s("duri", "으으... 다들 살아 있어? 여긴... 여울마을?")
 	await s("haesol", "아니. 닮았지만... 전부 낡았어. 마치 오래전에 잊힌 것처럼.")
+	await s("yeonhwa", "길잡이등은 아직 타고 있어. 작은 등불끼리는 이어져 있나 봐. 이 빛을 따라가면 마을에도 다녀올 수 있겠어.")
 	await s("gangmu", "...사람이 있다. 바람개비 소리가 들린다.")
 	obj("잊힌 마을을 둘러보자. 낯익은 집이 있다.")
 	m.autosave()
@@ -816,18 +936,22 @@ func ev_morae_fog(_e) -> void:
 	if not f("morae_fog"):
 		setf("morae_fog")
 		await s("morae", "어, 여행자님! 왜 여기 있어요? ...아, 나를 기억해요?")
-		await s("haesol", "당연하지. 이름패, 돌려주러 왔어. 샘물이 다시 나와. 네 엄마는 물통을 두 개 들고 나오셔.")
+		await s("haesol", "당연하지. " + ("이름패, 돌려주러 왔어. " if "morae" in G.tags else "") + "샘물이 다시 나와. 네 엄마는 물통을 두 개 들고 나오셔.")
 		a("morae").show_emote(16, 2)
 		await s("morae", "두 개... 헤헤. 엄마는 바보야. 나 없는데.")
 		await s("morae", "이름패는 조금만 더 갖고 있어 주세요. 불러 줄 사람한테 있어야 돌아갈 수 있대요.")
+		if not "morae" in G.tags: await tag("morae")      # 예전 저장
 	else: await s("morae", "돌아가면 엄마 물 한 통 다 마실 거예요. 배 터져도요!")
-func ev_f1(_e) -> void: await s("f1", "우리는 모두 '올해의 이름'이었네. 억울하냐고? 글쎄. 그해 겨울 아무도 얼어 죽지 않았다면, 나쁘지만은 않지. ...그래도 가끔은 누가 불러 줬으면 해.")
-func ev_f2(_e) -> void: await s("f2", "탑에 사는 분은 우리를 괴롭히지 않는다. 그저 날마다 등불 쪽을 보며 운다. 첫 번째 이름이라더군. 광장 동쪽 돌부처를 보게. 거기 오래된 글씨가 있어.")
-func ev_f3(_e) -> void: await s("f3", "여기선 배도 안 고프고 졸리지도 않아. 근데 이름을 자꾸 까먹어. 내 이름이 뭐였더라?")
+func ev_f1(_e) -> void: await s("f1", "우리는 거의 다 '올해의 이름'이었네. 억울하냐고? 글쎄. 그해 겨울 아무도 얼어 죽지 않았다면, 나쁘지만은 않지. ...그래도 가끔은 누가 불러 줬으면 해.")
+func ev_f2(_e) -> void: await s("f2", "탑에 사는 분은 우리를 괴롭히지 않네. 그저 날마다 등불 쪽을 보며 운다네. 첫 번째 이름이라더군. 광장 동쪽 돌부처를 보게. 거기 오래된 글씨가 있어.")
+func ev_f3(_e) -> void:
+	await s("f3", "여기선 배도 안 고프고 졸리지도 않아. 나는 얼마 전에 왔어. 숲에서 버섯을 따는데, 등불이 확 밝아졌거든.")
+	await s("haesol", "(숲의 등불을 켠 날이다.) ...미안해. 꼭 집에 데려다줄게.")
+	await s("f3", "응? 왜 미안해? 근데 있지, 내 이름이 뭐였더라?")
 func ev_name_stone(_e) -> void:
 	if not "ara" in G.tags:
 		await s("sys", "이끼 낀 돌부처 밑에 나무패가 끼어 있다. 백 년은 된 것 같다. 뒷면에 서툰 글씨가 있다.")
-		await s("sys", "'아라야, 금방 데리러 올게. 불이 붙으면, 우리 마을은 이제 안전할 거야. 조금만 기다려.  - 오라비'")
+		await s("sys", "'아라야, 금방 데리러 올게. 불이 그랬어. 이름 하나만 빌려주면 된다고. 조금만 기다려.  - 오라비'")
 		await s("yeonhwa", "첫 번째 이름... 아라. 데리러 온다던 사람은, 불이 붙은 순간 동생을 잊었겠구나.")
 		await tag("ara")
 	else: await s("sys", "돌부처가 온화하게 웃고 있다.")
@@ -848,10 +972,11 @@ func ev_eunseo(_e) -> void:
 		await s("eunseo", "그 애는 어릴 때부터 숫자를 못 셌어. ...아니, 제일 잘 세는 아이였네.")
 		await s("eunseo", "탑의 그분은 외로운 사람이야. 이름을 부를 수만 있다면. 하지만 백 년 전 일이라 아무도 몰라.")
 		await s("eunseo", "이름을 많이 모아 가렴. 열 사람의 이름이면, 불에게도 들릴 거야.")
+		if not "ara" in G.tags: await s("eunseo", "광장 동쪽 돌부처에 오래된 패가 끼어 있단다. 아마 그분 것일 거야. 그것만은 꼭 찾아가렴.")
 		setf("q_lullaby")
 		await s("eunseo", "아, 자장가... 뒷소절이 생각나질 않네. 마을 어딘가에 두고 온 대나무 피리가 있으면 떠오를 텐데.")
 		await m.quest("lullaby")
-		await s("sys", "모은 이름패: %d / 12. (10개 이상 모아 탑의 꼭대기로 가면 무언가 달라질지도 모른다.)" % G.tags.size())
+		await s("sys", "모은 이름패: %d / 12. (10개 이상, 그리고 '첫 번째 이름'이 있으면 탑의 꼭대기에서 무언가 달라질지도 모른다.)" % G.tags.size())
 		obj("이름패를 모으고, 북쪽 망각의 탑으로 가자.")
 		m.autosave()
 	elif G.has_item("k_flute") and not f("q_lullaby_done"):
@@ -894,7 +1019,7 @@ func quiz(n: int, q: String, opts: Array, ans: int) -> void:
 		if await m.choice(["덤벼드는 그림자와 싸운다", "물러난다"]) == 0: await m.battle(["shade", "shade"], {})
 		m.resume_music()
 func ev_quiz1(_e) -> void: await quiz(1, "'물장수의 딸, 웃으면 보조개가 하나만 파이던 아이의 이름은?'", ["소희", "모래", "고운", "나래"], 1)
-func ev_quiz2(_e) -> void: await quiz(2, "'불에 넣은 자장가의 뒷소절 대신, 설원의 등불은 누구를 데려갔는가?'", ["화롯가 여인", "강무", "아무도 데려가지 않았다", "한별"], 2)
+func ev_quiz2(_e) -> void: await quiz(2, "'자장가의 뒷소절을 태운 설원의 등불은, 누구를 데려갔는가?'", ["화롯가 여인", "강무", "아무도 데려가지 않았다", "한별"], 2)
 func ev_quiz3(_e) -> void: await quiz(3, "'올해, 제비로 뽑힌 이름은 무엇이었는가?'", ["한별", "은서", "무진", "해솔"], 3)
 func ev_tengu_boss(_e) -> void:
 	await s("sys", "붉은 날개가 계단을 막아선다.")
@@ -932,9 +1057,14 @@ func ev_final_boss(_e) -> void:
 func normal_end() -> void:
 	await s("mumyeong", "이기더라도 소용없다. 밤은 끝나지 않아. 불을 켜려면... 이름이 필요하지. 언제나처럼.")
 	await s("yeonhwa", "꺼진 대등불을 되살리려면... 이름 하나가 통째로 필요해.")
-	await s("duri", "그만! 이제 그런 건 그만하기로 했잖아!")
+	await s("gangmu", "기억이라면 내 것을 써라. 이번에는 나누어 태우자.")
+	await s("duri", "내 것도! 떡 훔친 기억, 엄청 많단 말이야!")
+	await s("yeonhwa", "...안 돼. 조각으로는 불 하나를 겨우 살렸어. 지금은 네 불이 다 꺼졌고, 우리 기억을 전부 부어도 모자라.")
+	await s("duri", "그래도 이름은 안 돼! 이제 그런 건 그만하기로 했잖아!")
 	await s("haesol", "...응. 이걸로 그만이야. 마지막 하나만.")
 	await s("haesol", "올해 뽑힌 이름은 '해솔'이었어. 원래대로 돌려놓는 것뿐이야.")
+	await s("duri", "싫어. 네가 없으면, 난 왜 여기 있는지도 잊어버리잖아.")
+	await s("haesol", "두리야. 그럼 떡을 하나만 더 훔쳐 줘. 누구 몫인지 몰라도 돼.")
 	await s("gangmu", "해솔! 안 된다!")
 	await s("haesol", "한별을 부탁해요. 밥그릇은... 세 개 놔 달라고 전해 주세요.")
 	await m.flash(Color(1, 0.8, 0.4), 2.0)
@@ -942,7 +1072,7 @@ func normal_end() -> void:
 	await m.fade_out(0.5)
 	await m.narrate(["새벽이 왔다.", "안개가 걷히고, 샘이 솟고, 눈이 녹았다.\n사라졌던 이들 중 몇몇은 집으로 돌아왔다.", "여울마을의 한별은 아침마다 밥그릇을 세 개 놓는다.\n하나는 자기 것. 하나는 어머니 것.", "나머지 하나가 누구의 것인지는, 아무도 모른다.", "다만 한별은 그 그릇을 가장 먼저 닦는다.", "등불은 오늘도 따뜻하게 타오르고 있다."])
 	setf("saw_normal")
-	await m.credits("등불의 결말", "이름패를 10개 이상 모아 꼭대기에 오르면, 다른 새벽을 만날 수 있습니다.")
+	await m.credits("등불의 결말", "이름패 10개와 '첫 번째 이름'을 찾으면 다른 새벽을 만날 수 있습니다.")
 
 func true_end(v: Actor) -> void:
 	await s("haesol", "당신에게도 있어요. 불러 줄 이름이.")
@@ -966,12 +1096,12 @@ func true_end(v: Actor) -> void:
 	await s("yeonhwa", "등불이... 말을 해?!")
 	await s("ara", "첫 불씨야! 오빠에게 속삭인 것도 저거였어. '이름 하나만 주면 밤을 막아 주마'라고...!")
 	await s("flame", "백 년을 먹었다. 달콤한 이름들. 너희도 이리 오너라. 따뜻하게 해 주마.")
-	await s("haesol", "...그래. 처음부터 밤이 무서운 게 아니었어. 우리가 무서워하도록, 네가 만든 거야.")
+	await s("haesol", "...그래서 옛 기록에 안개가 없었던 거야. 밤이 무서워서 불을 켠 게 아니야. 불을 켜게 하려고, 네가 밤을 무섭게 만든 거야.")
 	await m.fade_out(0.5)
 	m.load_map("flame")
 	m.world.place(m.world.mark("S"), 1)
 	await m.fade_in(0.5)
-	await s("haesol", "아라, 은서, 모래, 소희, 현, 서리, 달수, 나래, 카림, 유수, 고운, 붉은...\n들려요? 지금 모두의 이름을 부르고 있어요!")
+	await s("haesol", ", ".join(G.tags.map(func(x): return DB.TAGS[x][0])) + "...\n들려요? 지금 모두의 이름을 부르고 있어요!")
 	var hb: Actor = m.spawn("hanbyeol", m.world.player.position + Vector2(22, 4), 1)
 	Snd.jingle("join")
 	hb.show_emote(18, 2)
@@ -989,7 +1119,7 @@ func true_end(v: Actor) -> void:
 	setf("saw_true")
 	await m.fade_out(0.6)
 	Snd.music("ending2", 1.5)
-	await m.narrate(["백 년 만에, 등불 없이 아침이 왔다.", "안개는 그저 안개였다. 해가 뜨자 걷혔다.", "잊힌 사람들이 숲길로, 사막으로, 눈 덮인 고개로 걸어 나왔다.\n집집마다 문이 열리고, 이름을 부르는 소리가 온종일 그치지 않았다."])
+	await m.narrate(["백 년 만에, 등불 없이 아침이 왔다.", "안개는 그저 안개였다. 해가 뜨자 걷혔다.", "잊힌 사람들이 숲길로, 사막으로, 눈 덮인 고개로 걸어 나왔다.\n집집마다 문이 열리고,\n이름을 부르는 소리가 온종일 그치지 않았다.", "숲 너머 어느 집 앞에서는,\n주인을 못 찾던 작은 신발을 한 아이가 신고 들어갔다."])
 	m.load_map("dream")
 	var wd: World = m.world
 	var c := wd.mark("S")
@@ -1004,6 +1134,8 @@ func true_end(v: Actor) -> void:
 	var yh: Actor = m.spawn("yeonhwa", c + Vector2(-70, -26), 0)
 	var mj: Actor = m.spawn("mujin", c + Vector2(66, -30), 0)
 	var ar2: Actor = m.spawn("ara", c + Vector2(40, -40), 0)
+	var dm: Actor = m.spawn("dmother", c + Vector2(-46, 60), 3)
+	var mo: Actor = m.spawn("morae", c + Vector2(-28, 60), 1)
 	await m.fade_in(1.2)
 	await s("sohee", "아빠, 여기까지 와 봐! 바람개비 엄청 잘 돌아!")
 	sh.show_emote(27, 2)
@@ -1011,10 +1143,18 @@ func true_end(v: Actor) -> void:
 	br.show_emote(18, 2)
 	await s("duri", "왕초, 이 떡은 훔친 거 아니야. 받은 거야. 진짜라니까!")
 	await s("yeonhwa", "벽의 빈칸, 오늘로 전부 채웠어. 다음 책의 제목은... '잊지 않은 사람들'로 할까.")
+	if f("camp2"): await s("yeonhwa", "첫 책의 맨 앞장에 적을 이름도 찾았어. 스승님이 화를 내시더라. 왜 이제 왔냐고.")
 	mj.show_emote(20, 2)
 	await s("mujin", "마흔세 명의 집을 돌고 왔다. 문전박대가 서른, 따귀가 열둘. 한 사람은... 차를 주더구나.")
 	ar2.show_emote(18, 2)
 	await s("ara", "강가에 오빠 이름으로 나무를 심었어. 이제 내가 매일 부르러 갈 차례야.")
+	await s("dmother", "물통을 두 개 들고 왔어요. 이제는 왜 두 개인지 알아요.")
+	mo.show_emote(27, 2)
+	await s("morae", "여행자님! 약속한 물이요! 남기면 안 돼요!")
+	if "morae" in G.tags: await s("haesol", "나도 약속 지킬게. 자, 네 이름패.")
+	mo.face(dm.position)
+	await s("morae", "헤헤. ...엄마, 나 한 번만 더 불러 줘.")
+	await s("dmother", "모래야. 모래야. 우리 모래야.")
 	es.show_emote(27, 2)
 	await s("eunseo", "해솔아, 한별아. 밥 먹자. 식겠다.")
 	hb.show_emote(21)

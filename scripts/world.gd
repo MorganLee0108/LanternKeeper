@@ -319,9 +319,10 @@ func _restyle(e: Ent) -> void:
 	match e.d.t:
 		"chest": (e.node as Sprite2D).region_rect.position.x = 16 if G.f("chest_" + e.uid) else 0
 		"flame":
-			var lit := G.f(e.d.lit) == 1
+			var lit := G.f(e.d.lit) == 1 and (G.f("nightfall") == 0 or G.f("dawn") == 1)      # 밤이 덮치면 밝힌 대등불도 꺼진다
 			(e.node as Sprite2D).region_rect.position.x = (12 if lit else 16) * 16
 			if lit and e.node.get_child_count() == 0: e.node.add_child(mk_light(Vector2(16, -20), 130, Color("ffb35a"), 1.1))
+			elif not lit and e.node.get_child_count() > 0: e.node.get_child(0).queue_free()
 		"torch":
 			var lit: bool = e.d.id in torch_seq or G.f("shrine_open") == 1
 			(e.node as Sprite2D).region_rect.position.x = (3 if lit else 4) * 16

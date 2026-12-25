@@ -426,7 +426,7 @@ func _apply(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int, id: String
 						snd("break")
 						fx(t, "circle_s")
 						flash = Color(1, 1, 1, 0.55)
-						pop(t, "붕괴!", Color("ffb347"), true)
+						pop(t, "무너짐!", Color("ffb347"), true)
 						shake_t = 0.3
 						await wait(0.45)
 			elif t.side == 1 and u.side == 0: _learn(t, "")
@@ -458,7 +458,7 @@ func _steal(t: Dictionary) -> void:
 		var it := DB.steal_item(DB.ENEMIES[t.id].lv)
 		G.add_item(it)
 		snd("item")
-		await banner("%s을(를) 슬쩍했다!" % DB.ITEMS[it].name, 0.6)
+		await banner("슬쩍했다! %s" % DB.ITEMS[it].name, 0.6)
 	else: pop(t, "실패!", UI.DIM)
 
 func _use_item(u: Dictionary, act: Dictionary) -> void:
@@ -479,7 +479,7 @@ func _use_item(u: Dictionary, act: Dictionary) -> void:
 				if t.sh == 0:
 					t.broken = 2
 					order.erase(t)
-					pop(t, "붕괴!", Color("ffb347"), true)
+					pop(t, "무너짐!", Color("ffb347"), true)
 			continue
 		if it.has("revive") and t.hp <= 0:
 			t.hp = roundi(t.mhp * it.revive)
