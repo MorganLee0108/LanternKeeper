@@ -97,6 +97,9 @@ func title() -> void:
 		await fade_in(0.5)
 		busy -= 1
 
+## 제목으로 돌아간다. 이 노드는 곧바로 나무에서 떨어지므로 뒤에서 get_tree() 를 부르면 배포판이 튕긴다.
+## 하던 일을 이어 가면 안 되는 곳은 뒤에 `await never` 를 둔다.
+signal never
 func to_title() -> void:
 	if tester:
 		tester.back_to_title()
@@ -351,7 +354,7 @@ func _battle_loop(troop: Array, opt: Dictionary) -> String:
 		var c = await open_screen(g)
 		if c == "title":
 			to_title()
-			await get_tree().create_timer(99999).timeout
+			await never
 		# 다시 도전: 전투 직전 상태로 되돌리고 체력은 채워 준다
 		G.party = snap.party.duplicate(true)
 		G.items = snap.items.duplicate()
@@ -513,4 +516,4 @@ func credits(ending: String, note: String) -> void:
 	G.setf("cleared")
 	if G.bot: return
 	to_title()
-	await get_tree().create_timer(99999).timeout
+	await never
