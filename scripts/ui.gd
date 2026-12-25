@@ -146,3 +146,25 @@ static func keyhint(c: CanvasItem, pos: Vector2, pairs: Array) -> void:
 		text(c, Vector2(x + 3, pos.y + 1), p[0], INK, 0, 0, small(), false)
 		text(c, Vector2(x + kw + 3, pos.y + 1), p[1], DIM, 0, 0, small())
 		x += kw + width(p[1], small()) + 11
+
+
+## 방패 모양 + 숫자. 무너졌으면 주황 '!'
+static func shield(c: CanvasItem, p: Vector2, n: int, broken := false) -> void:
+	var o := PackedVector2Array([p, p + Vector2(15, 0), p + Vector2(15, 9), p + Vector2(7.5, 15), p + Vector2(0, 9)])
+	c.draw_colored_polygon(o, Color("0c0a14"))
+	var i := PackedVector2Array([p + Vector2(1, 1), p + Vector2(14, 1), p + Vector2(14, 8.5), p + Vector2(7.5, 13.5), p + Vector2(1, 8.5)])
+	c.draw_colored_polygon(i, Color("4f7fc0") if not broken else Color("c8552f"))
+	text(c, p + Vector2(0, 2), "!" if broken else str(n), Color.WHITE, 1, 15, small(), false)
+
+## 네 모서리 조준 괄호
+static func bracket(c: CanvasItem, r: Rect2, col: Color) -> void:
+	for layer in 2:
+		var k := Color("120d1c") if layer == 0 else col
+		var g := 1.0 if layer == 0 else 0.0
+		for sx in 2:
+			for sy in 2:
+				var q := Vector2(r.position.x if sx == 0 else r.end.x, r.position.y if sy == 0 else r.end.y)
+				var dx := 1.0 if sx == 0 else -1.0
+				var dy := 1.0 if sy == 0 else -1.0
+				c.draw_rect(Rect2(q, Vector2(8 * dx, 2 * dy)).abs().grow(g), k)
+				c.draw_rect(Rect2(q, Vector2(2 * dx, 8 * dy)).abs().grow(g), k)

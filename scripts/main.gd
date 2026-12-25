@@ -85,6 +85,7 @@ func title() -> void:
 		G.playing = true
 		busy += 1
 		await story.intro()
+		await tut("start")
 		busy -= 1
 		autosave()
 	else:
@@ -249,6 +250,24 @@ func open_screen(s: Node) -> Variant:
 	busy -= 1
 	G.eat()
 	return r
+
+## 묶음 설명(Tutorial.GROUPS)을 처음 한 번만 보여 준다
+func tut(id: String) -> void:
+	if G.bot or not G.settings.tut or G.f("tut_" + id): return
+	G.setf("tut_" + id)
+	var x := Tutorial.new()
+	x.id = id
+	x.z_index = 60
+	await open_screen(x)
+
+## 퍼즐이 있는 곳은 흐름을 끊지 않고 한 줄로만 알려 준다
+const MAP_TIP := {"shrine": "횃불을 순서대로 켜세요. 단서는 입구의 비석에 있습니다.", "ruins1": "돌을 밀어 붉은 단추 위에 올리세요.", "icecave": "얼음 위에서는 부딪힐 때까지 미끄러집니다.",
+	"lava1": "구슬을 조사하면 문이 열리고 닫힙니다.", "tower1": "빛의 고리를 밟으면 다른 고리로 이동합니다.", "tower2": "세 석상의 물음에 모두 답하면 문이 열립니다."}
+func _process(_dt: float) -> void:
+	if G.bot or not G.playing or busy > 0 or world == null or fader.color.a > 0.05 or not G.settings.tut: return
+	if MAP_TIP.has(G.map_id) and not G.f("tip_" + G.map_id):
+		G.setf("tip_" + G.map_id)
+		tip(MAP_TIP[G.map_id])
 
 func open_menu() -> void:
 	if busy > 0: return

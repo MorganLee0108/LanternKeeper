@@ -198,23 +198,25 @@ func _draw() -> void:
 			_bubble(q - n * 9 + Vector2(0, 5), m, false)
 			if m.label != "": _label(q - n * 9 + Vector2(0, -15 if q.y > 60 else 16), m.label, m.col)
 
-func _bubble(q: Vector2, m: Dictionary, tail := true) -> void:
+func _bubble(q: Vector2, m: Dictionary, tail := true) -> void: paint(self, q, m.sym, m.col, tail)
+
+func paint(ci: CanvasItem, q: Vector2, sym: String, col: Color, tail := true) -> void:
 	var dark := Color("1a1420")
-	draw_rect(Rect2(q + Vector2(-6, -13), Vector2(12, 13)), dark)
-	draw_rect(Rect2(q + Vector2(-5, -12), Vector2(10, 11)), m.col)
+	ci.draw_rect(Rect2(q + Vector2(-6, -13), Vector2(12, 13)), dark)
+	ci.draw_rect(Rect2(q + Vector2(-5, -12), Vector2(10, 11)), col)
 	if tail:
-		draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 0), q + Vector2(5, 0), q + Vector2(0, 6)]), dark)
-		draw_colored_polygon(PackedVector2Array([q + Vector2(-3, -1), q + Vector2(3, -1), q + Vector2(0, 3)]), m.col)
-	match m.sym:
+		ci.draw_colored_polygon(PackedVector2Array([q + Vector2(-5, 0), q + Vector2(5, 0), q + Vector2(0, 6)]), dark)
+		ci.draw_colored_polygon(PackedVector2Array([q + Vector2(-3, -1), q + Vector2(3, -1), q + Vector2(0, 3)]), col)
+	match sym:
 		"!":
-			draw_rect(Rect2(q + Vector2(-1, -11), Vector2(2, 5)), dark)
-			draw_rect(Rect2(q + Vector2(-1, -5), Vector2(2, 2)), dark)
+			ci.draw_rect(Rect2(q + Vector2(-1, -11), Vector2(2, 5)), dark)
+			ci.draw_rect(Rect2(q + Vector2(-1, -5), Vector2(2, 2)), dark)
 		"?":
-			draw_rect(Rect2(q + Vector2(-3, -11), Vector2(5, 2)), dark)
-			draw_rect(Rect2(q + Vector2(1, -10), Vector2(2, 3)), dark)
-			draw_rect(Rect2(q + Vector2(-1, -8), Vector2(2, 2)), dark)
-			draw_rect(Rect2(q + Vector2(-1, -5), Vector2(2, 2)), dark)
-		_: for k in 3: draw_rect(Rect2(q + Vector2(-4 + k * 3, -7), Vector2(2, 2)), dark)
+			ci.draw_rect(Rect2(q + Vector2(-3, -11), Vector2(5, 2)), dark)
+			ci.draw_rect(Rect2(q + Vector2(1, -10), Vector2(2, 3)), dark)
+			ci.draw_rect(Rect2(q + Vector2(-1, -8), Vector2(2, 2)), dark)
+			ci.draw_rect(Rect2(q + Vector2(-1, -5), Vector2(2, 2)), dark)
+		_: for k in 3: ci.draw_rect(Rect2(q + Vector2(-4 + k * 3, -7), Vector2(2, 2)), dark)
 
 func _arrow(q: Vector2, n: Vector2, col: Color) -> void:
 	var s := Vector2(-n.y, n.x)

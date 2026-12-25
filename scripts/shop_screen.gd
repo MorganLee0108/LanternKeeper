@@ -21,9 +21,10 @@ func price(id: String) -> int:
 	var p: int = DB.ITEMS[id].get("price", 0)
 	return maxi(1, (p if p > 0 else 1000) / 2) if sell else p
 
-func run(_m) -> Variant:
+func run(m) -> Variant:
 	_refresh()
 	Snd.sfx("open")
+	await m.tut("shop")
 	while true:
 		await get_tree().process_frame
 		if picking:

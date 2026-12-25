@@ -2,7 +2,7 @@ class_name MenuScreen
 extends Node2D
 ## 메인 메뉴: 상태, 장비, 기술, 도구, 이름패, 의뢰, 도감, 설정, 저장.
 
-const TABS := ["상태", "장비", "기술", "도구", "이름패", "의뢰", "도감", "설정", "저장", "나가기"]
+const TABS := ["상태", "장비", "기술", "도구", "이름패", "의뢰", "도감", "설정", "도움말", "저장", "나가기"]
 const STATN := [["hp", "체력"], ["mp", "기력"], ["atk", "공격"], ["mag", "마력"], ["def", "방어"], ["res", "저항"], ["spd", "속도"]]
 const SLOTN := ["무기", "갑옷", "장신구"]
 var main
@@ -18,6 +18,7 @@ var note_t := 0.0
 
 func run(m) -> Variant:
 	main = m
+	await main.tut("menu")
 	while true:
 		await get_tree().process_frame
 		if depth == 0:
@@ -30,17 +31,16 @@ func run(m) -> Variant:
 				Snd.sfx("ok")
 				i = 0
 				j = 0
-				if tab == 8:
+				if tab == 9:
 					await main.open_screen(SaveScreen.new())
-				elif tab == 9:
+				elif tab == 10:
 					main.dialog.lines = []
 					match await main.dialog.choice(["계속한다", "지역 입구로 돌아가기", "저장하지 않고 제목으로"]):
 						1: return "escape"
 						2: return "title"
-				elif tab != 0:
+				else:
 					depth = 1
 					_refresh()
-				else: depth = 1
 			_refresh()
 			continue
 		if G.hit("back") or G.hit("menu"):
@@ -56,6 +56,15 @@ func run(m) -> Variant:
 			2: _skills()
 			3: _items()
 			4, 5, 6: _browse()
+			8:
+				_browse()
+				if G.hit("ok") and list.size():
+					var x := Tutorial.new()
+					x.id = list[i].trim_prefix("*")
+					x.topic = list[i][0] != "*"
+					x.again = true
+					x.z_index = 60
+					await main.open_screen(x)
 			7: _settings()
 	return null
 
@@ -71,6 +80,7 @@ func _refresh() -> void:
 				return x < y if x != y else a < b)
 		4: list = DB.TAGS.keys()
 		5: list = DB.QUESTS.keys().filter(func(k): return G.f(DB.QUESTS[k][3]))
+		8: list = Tutorial.help_list()
 		6: list = DB.ENEMIES.keys().filter(func(k): return G.bestiary.get(k, 0) > 0)
 	if tab != 1 and tab != 7: i = clampi(i, 0, maxi(0, list.size() - 1))
 
@@ -166,7 +176,7 @@ func _browse() -> void:
 	if G.nav("up"): i = posmod(i - 1, list.size()); Snd.sfx("move")
 	elif G.nav("down"): i = posmod(i + 1, list.size()); Snd.sfx("move")
 
-const SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1], ["guide", "목표 표시", 0, 1]]
+const SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1], ["guide", "목표 표시", 0, 1], ["tut", "설명 화면", 0, 1]]
 static func set_label(k: String) -> String:
 	var v = G.settings[k]
 	match k:
@@ -198,8 +208,8 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 480, 270), Color(0.03, 0.02, 0.07, 0.78))
 	UI.panel(self, Rect2(6, 6, 84, 176))
 	for k in TABS.size():
-		if k == tab: UI.cursor(self, Rect2(11, 11 + k * 16.5, 74, 16))
-		T(22, 14 + k * 16.5, TABS[k], UI.INK if k == tab else UI.DIM)
+		if k == tab: UI.cursor(self, Rect2(11, 11 + k * 15, 74, 15))
+		T(22, 13 + k * 15, TABS[k], UI.INK if k == tab else UI.DIM)
 	UI.panel(self, Rect2(6, 186, 84, 78))
 	T(14, 192, Maps.NAMES[G.map_id], UI.INK, UI.small())
 	T(14, 208, "금화", UI.DIM, UI.small())
@@ -218,8 +228,9 @@ func _draw() -> void:
 		5: _d_quest()
 		6: _d_best()
 		7: _d_set()
-		8: T(110, 20, "지금까지의 여정을 기록합니다.")
-		9: 
+		8: _d_help()
+		9: T(110, 20, "지금까지의 여정을 기록합니다.")
+		10:
 			T(110, 20, "지역 입구로 돌아가기")
 			T(110, 38, "길이 막혔을 때 이 지역의 등불이나 입구로 돌아갑니다.", UI.DIM)
 			T(110, 66, "제목으로")
@@ -448,9 +459,22 @@ func _d_best() -> void:
 		T(280 + (k % 2) * 92, 154 + k / 2 * 16, ["체력", "공격", "마력", "방어", "저항", "속도"][k], UI.DIM)
 		R(280 + (k % 2) * 92, 154 + k / 2 * 16, 78, str(s[k]))
 
+func _d_help() -> void:
+	T(110, 14, "금색은 지금까지 본 설명입니다. 골라서 다시 볼 수 있습니다.", UI.GOLD)
+	if list.is_empty() or tab != 8: return
+	var top := clampi(i - 6, 0, maxi(0, list.size() - 13))
+	for k in range(top, mini(list.size(), top + 13)):
+		var y := 34 + (k - top) * 16
+		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 360, 16))
+		var seen: bool = list[k][0] == "*"
+		if seen: draw_rect(Rect2(115, y + 5, 5, 5), UI.GOLD)
+		T(126, y + 1, Tutorial.help_name(list[k]), UI.GOLD if seen else UI.INK)
+		if seen: T(350, y + 1, "다시 보기", UI.DIM)
+	UI.keyhint(self, Vector2(108, 248), [["Z", "보기"], ["X", "뒤로"]])
+
 func _d_set() -> void:
 	for k in SET.size():
-		var y := 18 + k * 20
+		var y := 14 + k * 19
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 3, 360, 19))
 		T(116, y, SET[k][1])
 		T(240, y, set_label(SET[k][0]), UI.GOLD)

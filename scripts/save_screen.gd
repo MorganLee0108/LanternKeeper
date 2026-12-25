@@ -7,7 +7,7 @@ var i := 1
 var info: Array = []
 var msg := ""
 
-func run(m) -> Variant:
+func run(_m) -> Variant:
 	_read()
 	if load_mode: i = maxi(0, G.latest_slot())
 	while true:

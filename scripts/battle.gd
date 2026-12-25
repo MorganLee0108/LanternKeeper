@@ -39,6 +39,7 @@ var stats := {"rounds": 0, "dmg": 0}
 var say_text := ""
 var say_who := ""
 var hint := ""
+var aim: Array = []        # 적이 노리는 아군
 var last_menu := {}
 
 func wait(t: float) -> void:
@@ -57,7 +58,7 @@ func setup(m, troop: Array, opt := {}) -> void:
 		units.append({"side": 0, "id": h.id, "name": DB.HEROES[h.id].name, "h": h, "hp": h.hp, "mhp": G.stat(h, "hp"), "mp": h.mp, "mmp": G.stat(h, "mp"),
 			"atk": G.stat(h, "atk"), "mag": G.stat(h, "mag"), "def": G.stat(h, "def"), "res": G.stat(h, "res"), "spd": G.stat(h, "spd"), "elem": DB.HEROES[h.id].elem,
 			"st": {}, "bp": 1 + int(G.acc_val(h, "bp")) + (1 if opt.get("adv", false) else 0), "guard": false, "crit": 0.06 + G.acc_val(h, "crit"), "used": false,
-			"tex": load(DB.CH % DB.HEROES[h.id].spr), "pos": Vector2(352 + i * 17, 112 + i * 26), "off": Vector2.ZERO, "pose": -1, "dhp": float(h.hp), "hurt": 0.0, "broken": 0})
+			"tex": load(DB.CH % DB.HEROES[h.id].spr), "pos": Vector2(366 + i * 14, 108 + i * (28 if G.party.size() < 4 else 25)), "off": Vector2.ZERO, "pose": -1, "dhp": float(h.hp), "hurt": 0.0, "broken": 0})
 	for id in troop: _add_enemy(id, mul)
 	_place_enemies()
 	boss = opt.get("boss", false)
@@ -88,11 +89,11 @@ func _place_enemies() -> void:
 	for u in es: if DB.ENEMIES[u.id].has("boss"): big = u
 	var slots := []
 	if big != null:
-		big.pos = Vector2(122, 150)
-		slots = [Vector2(214, 116), Vector2(238, 168), Vector2(40, 150)]
+		big.pos = Vector2(122, 145)
+		slots = [Vector2(222, 108), Vector2(250, 148), Vector2(40, 145)]
 		es.erase(big)
 	else:
-		slots = {1: [Vector2(140, 150)], 2: [Vector2(190, 122), Vector2(118, 148)], 3: [Vector2(216, 118), Vector2(146, 134), Vector2(76, 150)]}.get(es.size(), [Vector2(222, 112), Vector2(162, 126), Vector2(102, 140), Vector2(42, 154)])
+		slots = {1: [Vector2(140, 143)], 2: [Vector2(190, 120), Vector2(118, 143)], 3: [Vector2(216, 114), Vector2(146, 129), Vector2(76, 143)]}.get(es.size(), [Vector2(224, 106), Vector2(164, 119), Vector2(104, 131), Vector2(44, 143)])
 	for i in es.size(): es[i].pos = slots[i]
 
 func _make_bg(id: String) -> void:
@@ -354,7 +355,12 @@ func exec(u: Dictionary, act: Dictionary) -> void:
 		snd("boost", 0.9 + 0.15 * boost)
 		fx(u, "aura")
 		await wait(0.3)
-	if act.sk != "attack": show_msg(sk.name)
+	if u.side == 1:
+		show_msg("%s · %s" % [u.name, sk.name])
+		if sk.kind in ["phys", "mag"]:      # 누구를 노리는지 먼저 보여 준다
+			aim = act.t.duplicate()
+			await wait(0.4)
+	elif act.sk != "attack": show_msg(sk.name)
 	u.st.erase("charge")
 	var tw_off := Vector2(-22, 0) if u.side == 0 else Vector2(20, 0)
 	if not fast:
@@ -381,6 +387,7 @@ func exec(u: Dictionary, act: Dictionary) -> void:
 		_slide(u, Vector2.ZERO, 0.14)
 		await wait(0.16)
 		u.pose = -1
+	aim = []
 	for t in units:
 		if t.hp <= 0 and not t.get("gone", false): await _die(t)
 	await _phases()
@@ -487,6 +494,7 @@ func _use_item(u: Dictionary, act: Dictionary) -> void:
 		snd("heal")
 	await wait(0.4)
 	u.pose = -1
+	aim = []
 	for t in units:
 		if t.hp <= 0 and not t.get("gone", false): await _die(t)
 	await _phases()
@@ -529,7 +537,7 @@ func _phases() -> void:
 				_place_live()
 
 func _place_live() -> void:
-	var slots := [Vector2(214, 116), Vector2(238, 168)]
+	var slots := [Vector2(222, 108), Vector2(250, 148)]
 	for u in units:
 		if u.side == 1 and u.hp > 0 and not DB.ENEMIES[u.id].has("boss") and slots.size() > 0: u.pos = slots.pop_front()
 
@@ -608,6 +616,7 @@ func choose(u: Dictionary) -> Dictionary:
 	if G.bot:
 		await wait(0.02)
 		return auto_act(u)
+	await _tuts(u)
 	var boost := 0
 	var idx: int = last_menu.get(u.id, 0)
 	while true:
@@ -627,12 +636,14 @@ func choose(u: Dictionary) -> Dictionary:
 				0: act = await _pick_target(u, "one", {"sk": "attack", "boost": boost})
 				1: act = await _pick_skill(u, boost)
 				2: act = await _pick_item(u)
-				3: act = {"sk": "guard"}
+				3:
+					act = {"sk": "guard"}
 				4:
 					if boss:
 						Snd.sfx("deny")
 						show_msg("지금은 도망칠 수 없다")
-					else: act = {"flee": true}
+					else:
+						act = {"flee": true}
 			if not act.is_empty():
 				Snd.sfx("ok")
 				menu = {}
@@ -640,6 +651,11 @@ func choose(u: Dictionary) -> Dictionary:
 				return act
 			menu = {}
 	return {}
+
+## 첫 전투의 첫 차례에 전투 설명을 한 번에 보여 준다
+func _tuts(u: Dictionary) -> void:
+	menu = {"mode": "cmd", "i": 0, "cmds": ["공격", "기술", "도구", "방어", "도망"], "boost": 0, "u": u}
+	await main.tut("battle")
 
 func _pick_skill(u: Dictionary, boost: int) -> Dictionary:
 	var list: Array = u.h.skills
@@ -742,7 +758,8 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _height(u: Dictionary) -> float:
-	if u.side == 0 or u.fw == 0: return 32.0
+	if u.side == 0: return 32.0
+	if u.fw == 0: return 48.0 if DB.ENEMIES[u.id].has("char") or DB.ENEMIES[u.id].has("elite") else 32.0
 	return minf(u.tex.get_height() * 2.0, 118.0)
 
 func _center(u: Dictionary) -> Vector2: return u.pos + u.off + Vector2(0, -_height(u) * 0.45)
@@ -766,6 +783,7 @@ func _draw() -> void:
 		var pos: Vector2 = _center(p.u) + Vector2(-40 + p.dx, -16 + y)
 		UI.text(self, pos + Vector2(1, 0), p.s, Color(0, 0, 0, c.a), 1, 80, UI.big() if p.big else UI.bold(), false)
 		UI.text(self, pos, p.s, c, 1, 80, UI.big() if p.big else UI.bold())
+	_draw_targets()
 	if flash.a > 0: draw_rect(Rect2(-8, -8, 500, 290), flash)
 	_draw_order()
 	_draw_panels()
@@ -791,7 +809,16 @@ func _draw_unit(u: Dictionary) -> void:
 		p.x += roundf(sin(u.hurt * 60) * 3)
 		m = Color(1.8, 1.2, 1.1, m.a)
 	if u.broken > 0: m = m * Color(0.6, 0.6, 0.85)
-	if u in targets and int(t * 7) % 2 == 0: m = m * Color(1.4, 1.35, 1.1)
+	if menu.get("mode", "") == "target":      # 고르는 동안 대상이 아닌 쪽은 어둡게
+		if u in targets: m = m * (Color(1.25, 1.2, 1.1) if int(t * 5) % 2 == 0 else Color.WHITE)
+		elif u != cur: m = m * Color(0.42, 0.42, 0.5)
+	p.x += _step_x(u)
+	if u == cur and u.side == 0 and menu.size() > 0:
+		var g := 0.55 + 0.25 * sin(t * 5)
+		draw_set_transform(p, 0, Vector2(1, 0.38))
+		draw_circle(Vector2.ZERO, 21, Color(1, 0.8, 0.35, 0.35 * g))
+		draw_arc(Vector2.ZERO, 20, 0, TAU, 28, Color(1, 0.85, 0.45, g + 0.2), 3)
+		draw_set_transform(Vector2.ZERO)
 	var rx: float = 13.0 if u.side == 0 or u.fw == 0 else u.fw * 0.55
 	draw_set_transform(p, 0, Vector2(1, 0.35))
 	draw_circle(Vector2.ZERO, rx, Color(0, 0, 0, 0.32 * m.a))
@@ -809,9 +836,6 @@ func _draw_unit(u: Dictionary) -> void:
 		elif u.hp < u.mhp * 0.25: row = 1
 		draw_texture_rect_region(u.tex, Rect2(p + Vector2(-16, -30), Vector2(32, 32)), Rect2(col * 16, row * 16, 16, 16), m)
 		if u.guard: draw_arc(p + Vector2(-2, -14), 19, PI * 0.7, PI * 1.3, 12, Color(0.6, 0.85, 1.0, 0.8), 2)
-		if u == cur and menu.size() > 0:
-			var y := p.y - 42 + sin(t * 6) * 2
-			draw_colored_polygon(PackedVector2Array([Vector2(p.x - 5, y), Vector2(p.x + 5, y), Vector2(p.x, y + 6)]), UI.GOLD)
 	elif u.fw == 0:
 		var is_char: bool = DB.ENEMIES[u.id].has("char")
 		var s := 3 if is_char or DB.ENEMIES[u.id].has("elite") else 2
@@ -838,21 +862,59 @@ func _draw_unit(u: Dictionary) -> void:
 
 func _draw_enemy_info(u: Dictionary) -> void:
 	var n: int = u.weak.size()
-	var w := 16 + n * 13
+	var w := 17 + n * 13
 	var x := roundf(clampf(u.pos.x - w / 2.0, 2, 478 - w))
 	var y := roundf(u.pos.y + 5)
-	draw_rect(Rect2(x, y, 14, 13), Color("0c0a14"))
-	draw_rect(Rect2(x + 1, y + 1, 12, 11), Color("5a7fb0") if u.broken == 0 else Color("a0543a"))
-	UI.text(self, Vector2(x, y + 1), str(u.sh) if u.broken == 0 else "!", Color.WHITE, 1, 14, UI.small(), false)
-	for i in n: UI.elem(self, u.weak[i], Vector2(x + 16 + i * 13, y), u.weak[i] in G.known_weak.get(u.id, []))
-	if u in targets or boss:
-		UI.bar(self, Rect2(x, y + 15, w - 1, 3), u.dhp / u.mhp, UI.hp_col(float(u.hp) / u.mhp))
+	UI.bar(self, Rect2(x + 1, y + 1, w - 3, 3), u.dhp / u.mhp, UI.hp_col(float(u.hp) / u.mhp))
+	UI.shield(self, Vector2(x, y + 7), u.sh, u.broken > 0)
+	for i in n: UI.elem(self, u.weak[i], Vector2(x + 17 + i * 13, y + 7), u.weak[i] in G.known_weak.get(u.id, []))
 
+## 화면에서 이 전투원이 차지하는 네모
+func _box(u: Dictionary) -> Rect2:
+	var p: Vector2 = (u.pos + u.off).round()
+	if u.side == 0: return Rect2(p + Vector2(-17 + _step_x(u), -32), Vector2(34, 36))
+	var h := _height(u)
+	var w: float = 40.0 if u.fw == 0 else minf(150, u.fw * 2 + 6)
+	return Rect2(p + Vector2(-w / 2, -h), Vector2(w, h + 4))
+
+## 차례가 온 아군은 한 걸음 앞으로 나선다
+func _step_x(u: Dictionary) -> float: return -20.0 if u == cur and u.side == 0 and menu.size() > 0 else 0.0
+
+func _draw_targets() -> void:
+	var t := Time.get_ticks_msec() * 0.001
+	var pulse := roundf(absf(sin(t * 5.0)) * 2.0)
+	for u in aim:
+		if u.hp > 0: UI.bracket(self, _box(u).grow(1), Color("ff5a48"))
+	if menu.get("mode", "") != "target": return
+	for u in targets:
+		var col := UI.GOLD if u.side == 1 else UI.GREEN
+		var r := _box(u).grow(1 + pulse)
+		r.position.y = maxf(r.position.y, 40)
+		UI.bracket(self, r, col)
+		# 이름표와 큰 화살표
+		var nm: String = u.name
+		var w := UI.width(nm, UI.bold()) + 14
+		var cx := r.get_center().x
+		var y := maxf(r.position.y - 25, 27)
+		var x := roundf(clampf(cx - w / 2, 2, 478 - w))
+		draw_rect(Rect2(x, y, w, 15), Color("120d1c"))
+		draw_rect(Rect2(x + 1, y + 1, w - 2, 13), col)
+		UI.text(self, Vector2(x, y + 3), nm, Color("1a1420"), 1, w, UI.bold(), false)
+		var ay := y + 15
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 7, ay), Vector2(cx + 7, ay), Vector2(cx, ay + 8)]), Color("120d1c"))
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 5, ay), Vector2(cx + 5, ay), Vector2(cx, ay + 6)]), col)
+
+func _known(e: String, us: Array) -> bool:
+	return e != "" and us.any(func(x): return x.side == 1 and x.hp > 0 and e in x.weak and e in G.known_weak.get(x.id, []))
 func _draw_order() -> void:
 	var x := 6
-	UI.text(self, Vector2(x, 9), "%d턴" % maxi(1, rnd), UI.DIM, 0, 0, UI.small())
-	x += 26
 	var seq: Array = ([cur] if cur != null else []) + order
+	var cnt := 0
+	for u in seq + next_order: if u.hp > 0: cnt += 1
+	if cnt == 0: return
+	draw_rect(Rect2(2, 2, minf(476, 40 + cnt * 21 + 10), 24), Color(0.05, 0.04, 0.09, 0.72))
+	UI.text(self, Vector2(6, 9), "순서", UI.GOLD, 0, 0, UI.small())
+	x += 28
 	for i in seq.size() + 1 + next_order.size():
 		if x > 440: break
 		if i == seq.size():
@@ -864,7 +926,9 @@ func _draw_order() -> void:
 		var r := Rect2(x, 4, 20, 20)
 		draw_rect(r, Color("0c0a14"))
 		draw_rect(r.grow(-1), Color("3c5a86") if u.side == 0 else Color("7d3440"))
-		if i == 0: draw_rect(r.grow(-0.5), UI.GOLD, false, 1)
+		if i == 0 and cur != null: draw_rect(r.grow(-0.5), UI.GOLD, false, 1)
+		if menu.get("mode", "") == "target" and u in targets and i < seq.size() + 1 + next_order.size():
+			draw_rect(r.grow(0.5), Color.WHITE if int(Time.get_ticks_msec() / 160) % 2 == 0 else UI.GOLD, false, 2)
 		var a := 1.0 if i < seq.size() else 0.55
 		if u.side == 1 and u.fw > 0:
 			var ft: Texture2D = DB.tex("Actor/Boss/%s/Faceset" % DB.ENEMIES[u.id].boss)
@@ -876,16 +940,21 @@ func _draw_panels() -> void:
 	# 아군 상태
 	var ps := units.filter(func(u): return u.side == 0)
 	var top_y := 201 + (4 - ps.size()) * 15
+	# 머리글: 어느 칸이 무엇인지
+	draw_rect(Rect2(262, top_y - 11, 194, 12), Color(0.05, 0.04, 0.09, 0.82))
+	UI.text(self, Vector2(266, top_y - 11), "체력", UI.GREEN, 2, 66, UI.small())
+	UI.text(self, Vector2(340, top_y - 11), "기력", UI.BLUE, 2, 46, UI.small())
+	UI.text(self, Vector2(393, top_y - 11), "불씨", UI.GOLD, 0, 0, UI.small())
 	UI.panel(self, Rect2(226, top_y, 252, 268 - top_y))
 	for i in ps.size():
 		var u: Dictionary = ps[i]
 		var y := top_y + 4 + i * 15 + (1 if i == 0 else 0)
 		if u == cur: draw_rect(Rect2(229, y, 246, 14), Color(1, 0.75, 0.35, 0.16))
 		UI.text(self, Vector2(234, y + 1), u.name, UI.INK if u.hp > 0 else UI.RED, 0, 0, UI.bold())
-		UI.bar(self, Rect2(266, y + 9, 66, 3), u.hp / float(u.mhp), UI.hp_col(float(u.hp) / u.mhp), u.dhp / u.mhp)
-		UI.text(self, Vector2(266, y - 1), "%d/%d" % [u.hp, u.mhp], UI.INK, 2, 66, UI.small())
-		UI.bar(self, Rect2(340, y + 9, 46, 3), u.mp / float(u.mmp), Color("6aa8f0"))
-		UI.text(self, Vector2(340, y - 1), str(u.mp), Color("bcd8ff"), 2, 46, UI.small())
+		UI.bar(self, Rect2(266, y + 10, 66, 2), u.hp / float(u.mhp), UI.hp_col(float(u.hp) / u.mhp), u.dhp / u.mhp)
+		UI.text(self, Vector2(266, y + 1), "%d/%d" % [u.hp, u.mhp], UI.INK, 2, 66, UI.small())
+		UI.bar(self, Rect2(340, y + 10, 46, 2), u.mp / float(u.mmp), Color("6aa8f0"))
+		UI.text(self, Vector2(340, y + 1), str(u.mp), Color("bcd8ff"), 2, 46, UI.small())
 		var bo: int = menu.get("boost", 0) if u == cur else 0
 		for k in 5:
 			var c := Vector2(397 + k * 11, y + 7)
@@ -904,7 +973,10 @@ func _draw_panels() -> void:
 				if i == menu.i: UI.cursor(self, Rect2(6, y - 1, 78, 14))
 				UI.text(self, Vector2(16, y), menu.cmds[i], UI.DIM if i == 4 and boss else UI.INK)
 			if menu.boost > 0: UI.text(self, Vector2(56, 183), "x%d" % (menu.boost + 1), Color("ff8a4c"), 0, 0, UI.bold())
-			UI.panel(self, Rect2(90, 246, 134, 22))
+			UI.panel(self, Rect2(90, 230, 134, 38))
+			var hd: String = ["무기로 적 하나를 공격", "기력을 써서 기술 사용", "가방의 도구 사용", "피해 절반 · 기력 회복", "전투에서 달아나기"][menu.i]
+			if menu.boost > 0 and menu.i < 2: hd = "불씨 %d개로 더 강하게!" % menu.boost
+			UI.text(self, Vector2(97, 236), hd, Color("ffb07a") if menu.boost > 0 and menu.i < 2 else UI.INK, 0, 0, UI.small())
 			UI.keyhint(self, Vector2(96, 251), [["◀▶", "불씨 강화"], ["Z", "결정"]])
 		"skill", "item":
 			UI.panel(self, Rect2(2, 172, 222, 96))
@@ -922,6 +994,8 @@ func _draw_panels() -> void:
 					else: draw_rect(Rect2(x + 4, y + 3, 5, 6), UI.BLUE)
 					UI.text(self, Vector2(x + 12, y), s.name, UI.INK if ok else UI.DIM)
 					UI.text(self, Vector2(x + 60, y + 1), str(s.mp), UI.BLUE if ok else UI.DIM, 2, 41, UI.small())
+					if s.kind in ["phys", "mag"] and _known(_elem(menu.u, s), alive(1)):
+						draw_colored_polygon(PackedVector2Array([Vector2(x + 79, y + 10), Vector2(x + 87, y + 10), Vector2(x + 83, y + 3)]), UI.GREEN)
 				else:
 					UI.icon(self, DB.ITEMS[l[i]].icon, Rect2(x + 3, y - 1, 14, 14))
 					UI.text(self, Vector2(x + 19, y), DB.ITEMS[l[i]].name)
@@ -931,13 +1005,21 @@ func _draw_panels() -> void:
 			var ln := UI.wrap(ds, 208, UI.small())
 			for k in mini(2, ln.size()): UI.text(self, Vector2(9, (252 if ln.size() == 1 else 249) + k * 9), ln[k], UI.DIM.lightened(0.3), 0, 0, UI.small())
 		"target":
-			UI.panel(self, Rect2(2, 226, 222, 42))
+			UI.panel(self, Rect2(2, 200, 222, 68))
 			var a: Dictionary = menu.act
 			var nm: String = DB.SKILLS[a.sk].name if a.has("sk") else DB.ITEMS[a.item].name
-			UI.text(self, Vector2(12, 232), nm, UI.GOLD, 0, 0, UI.bold())
+			UI.text(self, Vector2(12, 206), nm, UI.GOLD, 0, 0, UI.bold())
 			var tn: String = menu.t[0].name if menu.t.size() == 1 else ("적 전체" if menu.t[0].side == 1 else "아군 전체")
-			UI.text(self, Vector2(12, 248), "▶ " + tn)
-			UI.keyhint(self, Vector2(136, 249), [["Z", "결정"], ["X", "취소"]])
+			UI.text(self, Vector2(12, 222), "▶ " + tn)
+			if menu.t[0].side == 1:
+				var e: String = _elem(menu.u, DB.SKILLS[a.sk]) if a.has("sk") else DB.ITEMS[a.item].get("elem", "")
+				if e != "":
+					UI.elem(self, e, Vector2(200, 206))
+					if _known(e, menu.t): UI.text(self, Vector2(12, 237), "약점이다! 방패가 깎인다" if menu.t.all(func(x): return _known(e, [x])) else "약점인 적이 있다! 방패가 깎인다", UI.GREEN, 0, 0, UI.small())
+					elif menu.t.all(func(x): return x.weak.all(func(w): return w in G.known_weak.get(x.id, []))): UI.text(self, Vector2(12, 237), DB.ELEM_NAME[e] + " 공격 · 약점이 아니다", UI.RED, 0, 0, UI.small())
+					else: UI.text(self, Vector2(12, 237), DB.ELEM_NAME[e] + " 공격 · 약점인지 아직 모른다", UI.DIM, 0, 0, UI.small())
+			elif menu.t.size() == 1: UI.text(self, Vector2(12, 237), "체력 %d/%d   기력 %d/%d" % [menu.t[0].hp, menu.t[0].mhp, menu.t[0].mp, menu.t[0].mmp], UI.GREEN, 0, 0, UI.small())
+			UI.keyhint(self, Vector2(11, 251), ([["◀▶", "대상 바꾸기"]] if menu.t.size() == 1 else []) + [["Z", "결정"], ["X", "취소"]])
 		"reward":
 			var dr: Dictionary = reward.drops
 			UI.panel(self, Rect2(140, 60, 200, 92))

@@ -41,18 +41,104 @@ var menu_t := 0
 var seen_kinds := {}
 var move_dir := ""
 var nopath := 0
+var rec := ""            # 체크포인트를 남길 폴더
+var seg_to := -1         # 이 단계에 닿으면 멈추고 다음 체크포인트와 비교
+var seg_dir := ""
+var seg_out := ""
 
 func play(tests: Node, a: Array) -> void:
 	t = tests
 	main = t.main
 	G.bot = false
 	G.settings.text = 1
-	if a.size() > 1:
+	G.settings.tut = true
+	if a.size() > 1 and a[1] == "record":
+		rec = a[2]
+		DirAccess.make_dir_recursive_absolute(rec)
+	elif a.size() > 1:
 		dir = a[1]
 		DirAccess.make_dir_recursive_absolute(dir)
 	for i in 4: DirAccess.remove_absolute(ProjectSettings.globalize_path(G.slot_path(i)))
 	t.get_tree().process_frame.connect(tick)
 	main.title()
+	await finish()
+
+## 구간 플레이: --test-seg <시작 단계> <끝 단계|-1> <시작 상태 파일> <체크포인트 폴더> <결과 파일> [캡처 폴더]
+func segment(tests: Node, a: Array) -> void:
+	t = tests
+	main = t.main
+	G.bot = false
+	G.settings.text = 1
+	G.settings.tut = true
+	G.user_dir = "user://test_seg%s_" % a[1]      # 동시에 돌아도 저장이 섞이지 않게
+	seg_to = int(a[2])
+	seg_dir = a[4]
+	seg_out = a[5]
+	if a.size() > 6:
+		dir = a[6]
+		DirAccess.make_dir_recursive_absolute(dir)
+	var f := FileAccess.open(G.slot_path(3), FileAccess.WRITE)
+	f.store_string(FileAccess.get_file_as_string(a[3]))
+	f.close()
+	if not G.load_game(3):
+		t.bad("cannot load checkpoint " + a[3])
+		return
+	plan_i = int(a[1]) - 1
+	G.playing = true
+	main.load_map(G.map_id)
+	main.world.place(G.pos, G.dir)
+	main.fader.color.a = 0
+	t.get_tree().process_frame.connect(tick)
+	await finish()
+	for i in 4: DirAccess.remove_absolute(ProjectSettings.globalize_path(G.slot_path(i)))
+
+## 제목 화면에서 새 게임을 시작해 조작이 가능해질 때까지. 결과가 0번 체크포인트와 같아야 한다
+func opening(tests: Node) -> void:
+	G.user_dir = "user://test_open_"
+	seg_to = 0
+	seg_dir = "res://tests/ckpt"
+	seg_out = "user://test_open_end.json"
+	await play(tests, ["--test-opening"])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(seg_out))
+
+func state() -> String:
+	G.pos = main.world.player.position
+	G.dir = main.world.player.dir
+	G.save_game(8)
+	var s := FileAccess.get_file_as_string(G.slot_path(8))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.slot_path(8)))
+	return s
+
+func write(path: String, s: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(s)
+	f.close()
+
+## 이야기 진행에 관계된 것만 비교한다 (레벨·금화처럼 운에 따라 달라지는 값은 제외)
+static func essence(d: Dictionary) -> Dictionary:
+	var tags: Array = d.tags.duplicate()
+	var lamps: Array = d.lamps.duplicate()
+	tags.sort()
+	lamps.sort()
+	var keys: Array = d.items.keys().filter(func(k): return DB.ITEMS[k].type == "key" and d.items[k] > 0)
+	keys.sort()
+	return {"map": d.map, "obj": d.obj, "tags": tags, "lamps": lamps, "keys": keys, "party": d.party.map(func(h): return h.id), "flags": d.flags}
+
+func seg_end() -> void:
+	var now := state()
+	write(seg_out, now)
+	var a := essence(JSON.parse_string(now))
+	var b := essence(JSON.parse_string(FileAccess.get_file_as_string("%s/%02d.json" % [seg_dir, seg_to])))
+	var diff := []
+	for k in a:
+		if k == "flags":
+			for x in a.flags: if a.flags[x] != b.flags.get(x, 0): diff.append("%s %s/%s" % [x, a.flags[x], b.flags.get(x, 0)])
+			for x in b.flags: if not a.flags.has(x) and b.flags[x] != 0: diff.append("%s -/%s" % [x, b.flags[x]])
+		elif a[k] != b[k]: diff.append("%s %s/%s" % [k, a[k], b[k]])
+	print("SEAM %d %s" % [seg_to, "ok" if diff.is_empty() else "differs: " + ", ".join(diff)])
+	done = true
+
+func finish() -> void:
 	while not done: await t.get_tree().process_frame
 	release()
 	print("play minutes %.1f  battles %d  losses %d  lv %s  tags %d" % [frames / 3600.0, fights, losses, G.party.map(func(h): return h.lv), G.tags.size()])
@@ -112,6 +198,12 @@ func tick() -> void:
 			battle(main.battle_node)
 			return
 	for c in main.ui_layer.get_children():
+		if c is Tutorial and not c.is_queued_for_deletion():
+			if c.t > 0.5:
+				snap("tut_%s_%d" % [c.id, c.page])
+				tap("ok", 6)
+			return
+	for c in main.ui_layer.get_children():
 		if c == main.dialog or c.is_queued_for_deletion(): continue
 		screen(c)
 		return
@@ -155,7 +247,7 @@ func screen(c: Node) -> void:
 		else: tap("ok", 30)
 	elif c is MenuScreen:
 		menu_t += 1
-		var seq := ["ok", "right", "left", "back", "down", "ok", "down", "ok", "back", "back", "down", "ok", "down", "back", "down", "ok", "down", "ok", "back", "back", "down", "ok", "down", "back", "down", "ok", "back", "down", "ok", "back", "down", "ok", "down", "right", "left", "back", "back"]
+		var seq := ["ok", "right", "left", "back", "down", "ok", "down", "ok", "back", "back", "down", "ok", "down", "back", "down", "ok", "down", "ok", "back", "back", "down", "ok", "down", "back", "down", "ok", "back", "down", "ok", "back", "down", "ok", "down", "right", "left", "back", "down", "ok", "down", "ok", "back", "down", "ok", "back"]
 		if menu_t % 3 == 0: snap("menu%d" % menu_t)
 		if menu_t <= seq.size(): tap(seq[menu_t - 1], 8)
 		else: tap("back", 10)
@@ -230,6 +322,13 @@ func field() -> void:
 		if ROUTE[plan_i][0] != G.map_id:
 			fail("expected map %s" % ROUTE[plan_i][0])
 			return
+		if plan_i == seg_to:
+			seg_end()
+			return
+		if rec != "":
+			var d: Dictionary = JSON.parse_string(state())
+			d.frames = frames
+			write("%s/%02d.json" % [rec, plan_i], JSON.stringify(d))
 		goals = ROUTE[plan_i][1].split(" ")
 		queue = []
 		stuck = 0

@@ -15,6 +15,8 @@ func bad(s: String) -> void:
 func _ready() -> void:
 	G.bot = true
 	G.user_dir = "user://test_"
+	G.settings.tut = false
+	AudioServer.set_bus_mute(0, true)      # 테스트는 항상 무음
 	await get_tree().process_frame
 	var a := OS.get_cmdline_user_args()
 	match a[0]:
@@ -24,9 +26,12 @@ func _ready() -> void:
 		"--test-shots": await shots(a[1])
 		"--test-time": timing()
 		"--test-ice": ice()
+		"--test-tour": await load("res://tests/tour.gd").new().run(self, a)
 		"--test-guide": await guide_check(a[1] if a.size() > 1 else "")
 		"--test-exit": await load("res://tests/robot.gd").new().exit_test(self, a[1])
 		"--test-resume": await load("res://tests/robot.gd").new().resume_test(self)
+		"--test-seg": await load("res://tests/robot.gd").new().segment(self, a)
+		"--test-opening": await load("res://tests/robot.gd").new().opening(self)
 		"--test-play": await load("res://tests/robot.gd").new().play(self, a)
 	print("DONE fails=", fails)
 	get_tree().quit(1 if fails else 0)
