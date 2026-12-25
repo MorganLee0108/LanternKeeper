@@ -1316,3 +1316,46 @@ func lead_mood() -> void:
 			elif i % 12 == 11: await key("ok", 0.05)
 			if i > 60 and main.busy == 0: break
 		print("MOOD ", x[1], " busy ", main.busy, " moods ", main.dialog.moods)
+
+## 진실 장면과 두 엔딩의 표정. 전투는 적의 체력을 줄여 빨리 넘긴다
+func lead_ends(which: String) -> void:
+	await field({"truth": "yeoul", "normal": "summit", "true": "summit"}[which], "", ["haesol", "duri", "yeonhwa", "gangmu"], 40)
+	for f in ["depart", "ch1_done", "ch2_done", "ch3_done", "gangmu_met", "duel_done"]: G.setf(f)
+	if which != "truth":
+		for f in ["truth", "nightfall", "tengu_dead", "final_talk"]: G.setf(f)
+		G.tags = DB.TAGS.keys()
+	G.settings.tut = false
+	G.settings.text = 2
+	G.settings.shake = false
+	var st := {"done": false}
+	var go := func():
+		main.busy += 1
+		if which == "truth": await main.story.truth()
+		elif which == "normal": await main.story.normal_end()
+		else: await main.story.true_end(main.story.a("mumyeong"))
+		main.busy -= 1
+		st.done = true
+	go.call()
+	var last := ""
+	var t0 := Time.get_ticks_msec()
+	while not st.done and Time.get_ticks_msec() - t0 < 70000:
+		await t.get_tree().process_frame
+		if main.ui_layer.get_children().any(func(c): return c is Credits):
+			await sec(3.0)
+			await snap(which + "_credits")
+			break
+		var b = main.battle_node
+		if b != null and is_instance_valid(b):
+			for u in b.units: if u.side == 1: u.hp = mini(u.hp, 1)
+		var d = main.dialog
+		if d.open and d.shown >= d.total:
+			var cur: String = str(d.who, "".join(d.lines))
+			if cur != last:
+				last = cur
+				if d.who in ["haesol", "hanbyeol"]: await snap(which)
+			await key("ok", 0.03)
+		elif Engine.get_process_frames() % 8 == 0: await key("ok", 0.02)
+	print("ENDS ", which, " done ", st.done)
+func lead_truth() -> void: await lead_ends("truth")
+func lead_normal() -> void: await lead_ends("normal")
+func lead_true() -> void: await lead_ends("true")
