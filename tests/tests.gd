@@ -42,6 +42,8 @@ func _ready() -> void:
 		"--test-seg": await load("res://tests/robot.gd").new().segment(self, a)
 		"--test-opening": await load("res://tests/robot.gd").new().opening(self)
 		"--test-play": await load("res://tests/robot.gd").new().play(self, a)
+		"--test-fuzz": await load("res://tests/fuzz.gd").new().run(self, a)
+		"--test-release": await load("res://tests/release.gd").new().run(self, a)
 	if a[0] != "--test-save" or a.size() < 2:      # 시험이 만든 저장과 설정을 예비본까지 지운다
 		for i in 10: G.wipe(i)
 		for k in ["", ".tmp", ".bak"]: G._rm(G.user_dir + "settings.cfg" + k)
