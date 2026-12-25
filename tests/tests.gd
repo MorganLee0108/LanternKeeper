@@ -8,6 +8,12 @@ var fails := 0
 var titled := false
 func back_to_title() -> void: titled = true
 
+## --test-save 의 화면 캡처: 환경 변수 SHOTS 가 폴더일 때만
+func shot(tag: String) -> void:
+	if OS.get_environment("SHOTS") == "" or DisplayServer.get_name() == "headless": return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/" + tag + ".png")
+
 func bad(s: String) -> void:
 	fails += 1
 	print("FAIL ", s)
@@ -16,6 +22,7 @@ func _ready() -> void:
 	G.bot = true
 	G.user_dir = "user://test_"
 	G.settings.tut = false
+	G.settings.diff = 1      # 쓰는 사람의 설정에 따라 결과가 달라지지 않게
 	AudioServer.set_bus_mute(0, true)      # 테스트는 항상 무음
 	await get_tree().process_frame
 	var a := OS.get_cmdline_user_args()
@@ -25,6 +32,7 @@ func _ready() -> void:
 		"--test-balance": await balance(int(a[1]) if a.size() > 1 else 30)
 		"--test-shots": await shots(a[1])
 		"--test-time": timing()
+		"--test-save": await load("res://tests/save.gd").new().run(self, a)
 		"--test-sim": await load("res://tests/sim.gd").new().run(self, a)
 		"--test-ice": ice()
 		"--test-tour": await load("res://tests/tour.gd").new().run(self, a)
@@ -34,6 +42,9 @@ func _ready() -> void:
 		"--test-seg": await load("res://tests/robot.gd").new().segment(self, a)
 		"--test-opening": await load("res://tests/robot.gd").new().opening(self)
 		"--test-play": await load("res://tests/robot.gd").new().play(self, a)
+	if a[0] != "--test-save" or a.size() < 2:      # 시험이 만든 저장과 설정을 예비본까지 지운다
+		for i in 10: G.wipe(i)
+		for k in ["", ".tmp", ".bak"]: G._rm(G.user_dir + "settings.cfg" + k)
 	print("DONE fails=", fails)
 	get_tree().quit(1 if fails else 0)
 

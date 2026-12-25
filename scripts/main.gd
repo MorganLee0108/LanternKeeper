@@ -60,6 +60,7 @@ func _ready() -> void:
 		tester = t
 		add_child(t)
 		return
+	G.tidy()
 	title()
 
 # ================================================================ 제목
@@ -146,13 +147,21 @@ func autosave() -> void:
 	if world == null: return
 	G.pos = world.player.position
 	G.dir = world.player.dir
-	G.save_game(0)
+	var ok := G.save_game(0)
+	if ok: saved = progress()
+	elif not save_bad: hud.add_toast("자동 저장을 하지 못했다. 디스크 공간을 확인하자.", "", 7.0)      # 실패가 시작될 때 한 번만
+	save_bad = not ok
+
+var save_bad := false
+var saved: Array = []      # 마지막 자동 저장 때의 진행
+func progress() -> Array: return [G.flags.duplicate(), G.tags.duplicate()]
 
 # ================================================================ 이벤트
 func run_event(ev: String, e = null, push_back := Vector2.ZERO) -> void:
 	if ev == "": return
 	busy += 1
 	if world: world.player.moving = false
+	saved = progress()
 	await story.call("ev_" + ev, e)
 	if push_back != Vector2.ZERO and world:
 		var q: Vector2 = world.player.position + push_back
@@ -161,6 +170,8 @@ func run_event(ev: String, e = null, push_back := Vector2.ZERO) -> void:
 	if world:
 		world.refresh()
 		world.grace = 0.8
+		# 이벤트가 다 끝난 뒤에만 저장한다. 불의 심장과 꿈은 돌아 나올 수 없어 제외
+		if progress() != saved and not G.map_id in ["flame", "dream"]: autosave()
 	G.eat()
 	busy -= 1
 

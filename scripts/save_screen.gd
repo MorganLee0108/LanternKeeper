@@ -5,6 +5,7 @@ extends Node2D
 var load_mode := false
 var i := 1
 var info: Array = []
+var st: Array = []        # G.slot_state
 var msg := ""
 
 func run(_m) -> Variant:
@@ -19,14 +20,16 @@ func run(_m) -> Variant:
 			return -1
 		elif G.hit("ok"):
 			if load_mode:
-				if info[i].is_empty(): Snd.sfx("deny")
+				if info[i].is_empty():
+					Snd.sfx("deny")
+					if st[i] == "bad": msg = "이 기록은 읽을 수 없습니다."
 				elif G.load_game(i):
 					Snd.sfx("save")
 					return i
 				else:
 					Snd.sfx("deny")
 					msg = "이 기록은 불러올 수 없습니다."
-			elif not info[i].is_empty() and msg != "한 번 더 누르면 덮어씁니다.":
+			elif st[i] != "" and msg != "한 번 더 누르면 덮어씁니다.":
 				Snd.sfx("open")
 				msg = "한 번 더 누르면 덮어씁니다."
 			else:
@@ -38,7 +41,10 @@ func run(_m) -> Variant:
 
 func _read() -> void:
 	info = []
-	for k in 4: info.append(G.peek(k))
+	st = []
+	for k in 4:
+		info.append(G.peek(k))
+		st.append(G.slot_state(k))
 
 func _process(_dt: float) -> void: queue_redraw()
 
@@ -53,9 +59,10 @@ func _draw() -> void:
 		var dim := k == 0 and not load_mode
 		UI.text(self, Vector2(76, y + 8), "자동 저장" if k == 0 else "기록 %d" % k, UI.DIM if dim else UI.GOLD, 0, 0, UI.bold())
 		if d.is_empty():
-			UI.text(self, Vector2(76, y + 25), "비어 있음", UI.DIM)
+			UI.text(self, Vector2(76, y + 25), "읽을 수 없는 기록" if st[k] == "bad" else "비어 있음", UI.RED if st[k] == "bad" else UI.DIM)
 			continue
-		UI.text(self, Vector2(76, y + 25), "%s  ·  Lv %d  ·  %s" % [d.get("place", ""), int(d.party[0].lv), G.time_str(d.time)], UI.DIM if dim else UI.INK)
+		if st[k] == "old": UI.text(self, Vector2(140, y + 9), "바로 앞 기록으로 되살렸습니다", UI.RED, 0, 0, UI.small())
+		UI.text(self, Vector2(76, y + 25), "%s  ·  Lv %d  ·  %s" % [d.get("place", ""), int(d.party[0].lv), G.time_str(d.get("time", 0.0))], UI.DIM if dim else UI.INK)
 		for n in d.party.size():
 			if DB.HEROES.has(d.party[n].id): draw_texture_rect_region(DB.chsheet(DB.HEROES[d.party[n].id].spr), Rect2(300 + n * 28, y + 8, 32, 32), Rect2(0, 0, 16, 16))
 	UI.text(self, Vector2(0, 236), msg, UI.GOLD, 1, 480)
