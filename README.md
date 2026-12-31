@@ -1,5 +1,25 @@
 # 등불지기 - 잊힌 이름의 밤
 
+![등불지기](docs/상점/대표이미지/header_920x430.png)
+
+등불제 밤, 쌍둥이 한별이 사라졌다. 그리고 아무도 한별을 기억하지 못한다. 약점을 찾아 방패를 깨는 턴제 전투와, 잊힌 이름을 되찾아 가는 이야기 중심 2D RPG. 한국어 전용.
+
+**바로 해 보기 (Windows 64비트):** [Releases](../../releases) 에서 `LanternKeeper_v1.4.1_win64.zip` 을 받아 압축을 풀고 `LanternKeeper.exe` 를 실행한다.
+
+![전투](docs/상점/스크린샷/01_boss_tengu.png)
+![탐험](docs/상점/스크린샷/02_explore_ruins_light.png)
+
+## 올려 둔 것
+- 이 저장소: 게임 코드, 에셋, 시험, 기획·회의 기록, 상점 자료, 전체 커밋 기록
+- [Releases](../../releases): 버전별 Windows 배포본, `raw-data` 에 에셋 원본 압축과 개발 원자료
+
+## 만든 방법과 외부 에셋
+- 코드, 시나리오, 맵은 생성형 AI(Claude)로 만들었다.
+- 그래픽·음악·효과음: Ninja Adventure Asset Pack - Pixel-Boy & AAA (CC0)
+- 글꼴: Galmuri - Lee Minseo (SIL OFL 1.1) / 엔진: Godot Engine (MIT)
+- 라이선스 전문은 `licenses/` 에 있다.
+
+## 개발
 Godot 4.8 / GDScript. `project.godot`을 열면 된다.
 
 - `scripts/` 게임 코드 (`db.gd` 수치·적·아이템, `maps.gd` 지도, `story.gd` 이야기)
