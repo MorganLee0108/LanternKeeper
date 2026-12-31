@@ -57,7 +57,7 @@ func run(m) -> Dictionary:
 	var has := range(4).any(func(k): return G.slot_state(k) != "")      # 읽을 수 없는 기록도 있다고 알려야 한다
 	items = [["이어하기", "load"], ["새 이야기", "new"]] if has else [["새 이야기", "new"]]
 	items.append(["설정", "set"])
-	items.append(["끝내기", "quit"])
+	if not OS.has_feature("web"): items.append(["끝내기", "quit"])      # 브라우저에서 끝내면 화면이 멈춘 채 남는다
 	while true:
 		await get_tree().process_frame
 		match mode:
