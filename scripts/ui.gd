@@ -139,6 +139,7 @@ static func elem(c: CanvasItem, e: String, p: Vector2, known := true) -> void:
 
 ## 글 속의 키 이름을 지금 쓰는 장치에 맞춘다
 static func keys(s: String) -> String:
+	if G.touch and not G.pad: return s.replace("방향키나 WASD", "방향키").replace("방향키로", "방향 버튼으로").replace("방향키를", "방향 버튼을").replace("방향키", "방향 버튼").replace("Shift", "E").replace("F11", "[ ]")
 	if not G.pad: return s
 	return s.replace("방향키나 WASD", "스틱이나 십자키").replace("방향키", "스틱").replace("E를", "RB를").replace("X", "B").replace("Z", "A").replace("Shift", "X")
 

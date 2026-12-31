@@ -16,6 +16,7 @@ boot_splash/show_image=false
 [audio]
 
 buses/default_bus_layout=""
+driver/output_latency.web=100
 
 [autoload]
 

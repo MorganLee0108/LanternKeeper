@@ -540,7 +540,7 @@ func _control(dt: float) -> void:
 		if G.bot: v = main.bot_dir
 		if v.length() > 1: v = v.normalized()
 		var run := Input.is_action_pressed("dash")
-		if G.settings.dash: run = not run
+		if G.settings.dash: run = G.touch or not run
 		if run or G.bot: sp = 124.0
 	player.moving = v != Vector2.ZERO and slide == Vector2.ZERO
 	if v != Vector2.ZERO:

@@ -10,6 +10,8 @@ const GROUPS := {
 
 ## 그림 요소: ch 인물 / en 적 / key 키 / txt 글자 / icon / spr 타일 / shield / elem / bp / arr 화살표 / mark 목표 / box 조준 / bar / panel
 ## id: [제목, [[그림, [설명...]], ...]]
+const TOUCH := [[[["key", "◀▲▼▶", 24, 16, "움직이기"], ["key", "Z", 24, 38, "말 걸기 · 조사 · 결정"], ["key", "X", 190, 16, "메뉴 열기 · 취소"], ["key", "E", 190, 38, "누르고 있으면 빨리"]],
+	["화면의 버튼으로 합니다. 방향 버튼은 누른 채 밀어도 됩니다.", "E를 누르고 있으면 대사와 전투가 빨리 지나갑니다.", "문이나 길 끝으로 걸어가면 다른 곳으로 이동합니다."]]]      # 휴대폰 웹판의 "start"
 const DATA := {
 	"start": ["기본 조작", [[[["key", "◀▲▼▶", 24, 16, "움직이기"], ["key", "Z", 24, 38, "말 걸기 · 조사 · 결정"], ["key", "X", 190, 16, "메뉴 열기 · 취소"], ["key", "Shift", 190, 38, "걷기/달리기"], ["key", "F11", 190, 58, "전체 화면"]],
 		["대화는 Z로 넘깁니다. E를 누르고 있으면 빨리 넘어갑니다.", "게임패드는 A가 결정, B가 취소, Y가 메뉴입니다.", "문이나 길 끝으로 걸어가면 다른 곳으로 이동합니다."]]]],
@@ -127,7 +129,7 @@ var pages: Array = []
 
 func _ready() -> void:
 	for k in ([id] if topic else GROUPS[id][1]):
-		for pg in DATA[k][1]: pages.append([DATA[k][0], pg[0], pg[1]])
+		for pg in (TOUCH if G.touch and k == "start" else DATA[k][1]): pages.append([DATA[k][0], pg[0], pg[1]])
 
 func run(_m) -> Variant:
 	Snd.sfx("page")

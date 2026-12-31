@@ -53,6 +53,7 @@ func _ready() -> void:
 	G.toast.connect(hud.add_toast)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	G.apply_settings()
+	if G.touch: MenuScreen.SET = MenuScreen.SET.filter(func(r): return r[0] != "full")
 	var args := OS.get_cmdline_user_args()
 	if OS.is_debug_build() and args.size() > 0 and args[0].begins_with("--test"):
 		var t = load("res://tests/tests.gd").new()
@@ -143,6 +144,10 @@ func teleport(p: Vector2) -> void:
 	world.place(p, world.player.dir)
 	busy -= 1
 
+## 브라우저는 예고 없이 꺼질 수 있어 자잘한 진행도 바로 남긴다
+func field_save() -> void:
+	if OS.has_feature("web") and world and busy == 0 and world.slide == Vector2.ZERO and not G.map_id in ["flame", "dream"]: autosave()
+
 func autosave() -> void:
 	if world == null: return
 	G.pos = world.player.position
@@ -191,18 +196,21 @@ func interact(e: World.Ent) -> void:
 			if e.d.loot[0] == "gold": await give_gold(e.d.loot[1])
 			else: await give(e.d.loot[0], e.d.loot[1])
 			busy -= 1
+			field_save()
 		"lamp": await lamp(e)
 		"tag":
 			busy += 1
 			await give_tag(e.d.id)
 			world.refresh()
 			busy -= 1
+			field_save()
 		"ore":
 			busy += 1
 			G.setf("got_" + e.uid)
 			world.refresh()
 			await give("k_ore")
 			busy -= 1
+			field_save()
 		"lever":
 			G.setf(e.d.flag, 1 - G.f(e.d.flag))
 			Snd.sfx("switch")
@@ -292,7 +300,9 @@ func open_menu() -> void:
 	var r = await open_screen(MenuScreen.new())
 	if r is String and r == "title": to_title()
 	elif r is String and r == "escape": await escape()
-	elif world: world.sync_followers()
+	elif world:
+		world.sync_followers()
+		field_save()
 
 ## 길이 막혔을 때: 맵을 다시 불러 등불 또는 입구로 (퍼즐도 초기화된다)
 func escape() -> void:
@@ -327,6 +337,7 @@ func field_battle(e: World.Ent, adv: bool) -> void:
 		world.grace = 1.5
 	resume_music()
 	busy -= 1
+	if r == "win": field_save()
 
 func battle(troop: Array, opt := {}) -> void:
 	if not opt.has("bg"): opt.bg = world.b.theme.bg

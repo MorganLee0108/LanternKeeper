@@ -785,7 +785,7 @@ func choose(u: Dictionary) -> Dictionary:
 		await get_tree().process_frame
 		if G.nav("up"): idx = posmod(idx - 1, 5); Snd.sfx("move")
 		elif G.nav("down"): idx = posmod(idx + 1, 5); Snd.sfx("move")
-		elif G.hit("next") or G.hit("right"):
+		elif (not G.touch and G.hit("next")) or G.hit("right"):      # 휴대폰의 E 는 빨리 넘기기다
 			if boost < mini(3, u.bp): boost += 1; Snd.sfx("boost", 0.9 + boost * 0.15)
 		elif G.hit("prev") or G.hit("left"):
 			if boost > 0: boost -= 1; Snd.sfx("move")

@@ -37,6 +37,7 @@ const PADS := {
 	"ok": [JOY_BUTTON_A], "back": [JOY_BUTTON_B], "menu": [JOY_BUTTON_Y, JOY_BUTTON_START], "dash": [JOY_BUTTON_X], "prev": [JOY_BUTTON_LEFT_SHOULDER], "next": [JOY_BUTTON_RIGHT_SHOULDER]}
 const AXES := {"up": [JOY_AXIS_LEFT_Y, -1.0], "down": [JOY_AXIS_LEFT_Y, 1.0], "left": [JOY_AXIS_LEFT_X, -1.0], "right": [JOY_AXIS_LEFT_X, 1.0]}
 
+var touch: bool = "touch" in OS.get_cmdline_user_args()      # 휴대폰 웹판(web/shell.html 이 넘긴다). 여기서 JavaScriptBridge.eval 을 부르면 user:// 가 빈 곳을 가리켜 저장이 남지 않는다
 var pad := false                 # 마지막 입력이 게임패드인가 (키 안내 글자를 바꾼다)
 func _input(e: InputEvent) -> void:
 	if e is InputEventKey:
@@ -385,7 +386,7 @@ func save_settings() -> void:
 	write_safe(user_dir + "settings.cfg", c.encode_to_text(), _cfg_ok)
 
 func apply_settings() -> void:
-	if DisplayServer.get_name() != "headless" and not bot:
+	if DisplayServer.get_name() != "headless" and not bot and not touch:      # 휴대폰은 화면의 전체 화면 버튼이 맡는다
 		var m := DisplayServer.WINDOW_MODE_FULLSCREEN if settings.full else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != m: DisplayServer.window_set_mode(m)
 	Snd.apply()

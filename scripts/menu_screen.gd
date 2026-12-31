@@ -171,7 +171,7 @@ func _browse() -> void:
 	if G.nav("up"): i = posmod(i - 1, list.size()); Snd.sfx("move")
 	elif G.nav("down"): i = posmod(i + 1, list.size()); Snd.sfx("move")
 
-const SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1], ["guide", "목표 표시", 0, 1], ["tut", "설명 화면", 0, 1]]
+static var SET := [["bgm", "배경음", 0, 10], ["sfx", "효과음", 0, 10], ["full", "전체 화면", 0, 1], ["text", "대사 속도", 0, 2], ["diff", "난이도", 0, 2], ["shake", "화면 흔들림", 0, 1], ["dash", "항상 달리기", 0, 1], ["guide", "목표 표시", 0, 1], ["tut", "설명 화면", 0, 1]]
 static func set_label(k: String) -> String:
 	var v = G.settings[k]
 	match k:
@@ -426,7 +426,7 @@ func _d_quest() -> void:
 		var y := 57 + k * 15
 		var dn := G.f(q[5]) == 1
 		if depth >= 1 and k == i: UI.cursor(self, Rect2(104, y - 1, 360, 15))
-		T(112, y, "✓" if dn else "·", UI.GREEN if dn else UI.GOLD)
+		T(112, y, "●" if dn else "·", UI.GREEN if dn else UI.GOLD)
 		T(126, y, q[0], UI.DIM if dn else UI.INK)
 		var cn := Guide.quest_count(list[k])
 		if cn != "": T(132 + UI.width(q[0]), y + 1, cn, UI.GOLD, UI.small())
@@ -494,6 +494,11 @@ func _d_set() -> void:
 		T(116, y, SET[k][1])
 		T(240, y, set_label(SET[k][0]), UI.GOLD)
 	T(116, 172, "난이도는 언제든 바꿀 수 있습니다.", UI.DIM, UI.small())
+	if G.touch:
+		T(116, 187, "이동 방향 버튼 · 결정 Z · 취소/메뉴 X", UI.DIM, UI.small())
+		T(116, 201, "E를 누르고 있으면 대사와 전투가 빨라집니다.", UI.DIM, UI.small())
+		T(116, 215, "저장은 이 브라우저에 남습니다. 사이트 데이터를 지우면 사라집니다.", UI.DIM, UI.small())
+		return
 	T(116, 187, "키보드  이동 방향키/WASD · 결정 Z/Enter · 취소 X/Esc · 달리기 Shift", UI.DIM, UI.small())
 	T(116, 201, "게임패드  이동 스틱/십자키 · 결정 A · 취소 B · 메뉴 Y/Start", UI.DIM, UI.small())
 	T(116, 215, "대사 빨리 넘기기  E(게임패드 RB)를 누르고 있기", UI.DIM, UI.small())

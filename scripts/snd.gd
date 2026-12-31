@@ -32,6 +32,7 @@ func _ready() -> void:
 	_b = AudioStreamPlayer.new()
 	for p in [_a, _b]:
 		p.bus = "BGM"
+		if G.touch: p.playback_type = AudioServer.PLAYBACK_TYPE_STREAM      # 웹 기본 방식은 곡을 통째로 풀어 쌓아 둔다. 휴대폰은 메모리가 모자란다
 		add_child(p)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
