@@ -107,7 +107,7 @@ const SKILLS := {
 	# 연화
 	"ember": {"name": "불꽃 부적", "mp": 5, "kind": "mag", "elem": "fire", "pow": 1.5, "tgt": "one", "fx": "flam", "desc": "적 하나에게 불 피해."},
 	"frost": {"name": "서리 부적", "mp": 5, "kind": "mag", "elem": "ice", "pow": 1.5, "tgt": "one", "fx": "ice", "desc": "적 하나에게 얼음 피해."},
-	"heal": {"name": "아물림", "mp": 6, "kind": "heal", "elem": "light", "pow": 0.7, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력 회복. 전투 밖에서는 두 배."},
+	"heal": {"name": "아물림", "mp": 4, "kind": "heal", "elem": "light", "pow": 0.7, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력 회복. 전투 밖에서는 두 배."},
 	"fire_field": {"name": "불바다", "mp": 12, "kind": "mag", "elem": "fire", "pow": 1.3, "tgt": "all", "fx": "explosion", "add": {"burn": 3}, "chance": 0.4, "desc": "적 전체에게 불 피해. 화상을 입힌다."},
 	"cleanse": {"name": "맑은 물", "mp": 6, "kind": "heal", "elem": "light", "pow": 0.4, "tgt": "ally", "fx": "water", "cure": true, "desc": "조금 회복하고 해로운 상태를 모두 없앤다."},
 	"heal_all": {"name": "단비", "mp": 15, "kind": "heal", "elem": "light", "pow": 0.6, "tgt": "allies", "fx": "water", "desc": "아군 전체의 체력 회복. 전투 밖에서는 두 배."},
@@ -201,7 +201,7 @@ const OPP := {"atkup": "atkdn", "atkdn": "atkup", "defup": "defdn", "defdn": "de
 # type: use / weapon / armor / acc / key
 const ITEMS := {
 	"rice": {"name": "주먹밥", "type": "use", "icon": "Items/Food/Onigiri", "price": 20, "hp": 60, "tgt": "ally", "desc": "체력을 60 회복한다. 꼭꼭 뭉친 여울마을 쌀."},
-	"dumpling": {"name": "고기꼬치", "type": "use", "icon": "Items/Food/Yakitori", "price": 40, "hp": 80, "tgt": "ally", "desc": "체력을 80 회복한다."},
+	"dumpling": {"name": "고기꼬치", "type": "use", "icon": "Items/Food/Yakitori", "price": 30, "hp": 80, "tgt": "ally", "desc": "체력을 80 회복한다."},
 	"feast": {"name": "잔치 국수", "type": "use", "icon": "Items/Food/Noodle", "price": 100, "hp": 150, "tgt": "ally", "desc": "체력을 150 회복한다."},
 	"tea": {"name": "맑은 찻잎", "type": "use", "icon": "Items/Food/TeaLeaf", "price": 60, "mp": 25, "tgt": "ally", "desc": "기력을 25 회복한다."},
 	"honey": {"name": "산꿀", "type": "use", "icon": "Items/Food/Honey", "price": 180, "mp": 60, "tgt": "ally", "desc": "기력을 60 회복한다. 너구리가 사족을 못 쓴다."},
@@ -306,7 +306,7 @@ const ENEMIES := {
 	"mole": {"name": "땅굴 두더지", "spr": "Mole", "lv": 10, "m": [1.15, 1.05, 0.7, 1.2, 0.8, 0.7], "weak": ["volt", "light", "ice"], "sh": 4, "sk": {"attack": 2, "e_rock": 1, "e_sand": 1}, "drop": ["dumpling", 0.25]},
 	"eye": {"name": "벽화의 눈", "spr": "Eye2", "lv": 11, "m": [0.85, 0.8, 1.25, 0.8, 1.2, 1.1], "weak": ["pierce", "slash", "ice"], "sh": 3, "sk": {"e_fire": 2, "e_dark": 2}, "drop": ["tea", 0.3]},
 	"skull": {"name": "저주 해골", "spr": "Skull", "lv": 11, "m": [1.0, 1.1, 1.0, 1.1, 0.9, 1.0], "weak": ["light", "blunt"], "sh": 4, "sk": {"attack": 2, "e_dark": 1, "e_fire": 1}, "drop": ["bomb", 0.2]},
-	"reptile": {"name": "모래왕 도마뱀", "spr": "Reptile2", "lv": 13, "m": [7.4, 1.4, 1.08, 1.1, 0.9, 1.1], "weak": ["ice", "volt"], "sh": 6, "sk": {"attack": 2, "e_tackle": 2, "e_sand": 1, "e_roar": 1}, "drop": ["ac_spd", 1.0], "elite": true},
+	"reptile": {"name": "모래왕 도마뱀", "spr": "Reptile2", "lv": 13, "m": [7.4, 1.4, 1.08, 1.1, 0.9, 1.1], "hard": [1.05, 1.2], "weak": ["ice", "volt"], "sh": 6, "sk": {"attack": 2, "e_tackle": 2, "e_sand": 1, "e_roar": 1}, "drop": ["ac_spd", 1.0], "elite": true},
 	"bluebat": {"name": "눈박쥐", "spr": "BlueBat", "lv": 13, "m": [0.8, 1.0, 1.0, 0.8, 0.9, 1.5], "weak": ["volt", "fire", "pierce"], "sh": 3, "sk": {"attack": 2, "e_ice": 1}, "drop": ["tea", 0.25]},
 	"axolot": {"name": "빙어 도롱뇽", "spr": "AxolotBlue", "lv": 14, "m": [1.05, 0.9, 1.15, 0.9, 1.1, 1.0], "weak": ["fire", "volt"], "sh": 4, "sk": {"attack": 1, "e_ice": 2, "e_mend": 1}, "drop": ["icebomb", 0.2]},
 	"flam2": {"name": "푸른 도깨비불", "spr": "Flam2", "lv": 14, "m": [0.85, 0.8, 1.25, 0.8, 1.2, 1.2], "weak": ["fire", "dark"], "sh": 3, "sk": {"e_ice": 2, "e_freeze": 1, "e_dark": 1}, "drop": ["tea", 0.3]},
