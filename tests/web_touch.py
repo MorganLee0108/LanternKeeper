@@ -386,20 +386,27 @@ def t_play(chrome, dev):
 
 
 def walked(pg):
-    a = pg.game()
-    time.sleep(0.4)
-    b = pg.game()
-    pg.walk("right", 0.5)
-    c = pg.game()
-    pg.walk("left", 0.5)
-    d = pg.game()
-    idle, mv = diff(a, b), min(diff(b, c), diff(c, d))
-    if OPT.v: say(f"    {pg.name}: 가만히 {idle:.2f}% 걸으면 {mv:.2f}%")
+    """걸으면 바뀌고, 가만히 있으면 안 바뀌는 자리가 있는가. 늘 움직이는 목표 표시(!)와 그 둘레는 빼고 센다."""
+    def px(a, b):
+        d = np.abs(a.astype(int) - b.astype(int))
+        return (d.max(axis=2) if d.ndim == 3 else d) > 24
+    still = []
+    for _ in range(5): still.append(pg.game()); time.sleep(0.15)
+    busy = np.zeros_like(px(still[0], still[0]))
+    for k in still[1:]: busy |= px(still[0], k)
+    r = max(4, busy.shape[1] // 40)      # 표시가 다음에 움직일 둘레까지
+    ys, xs = np.nonzero(busy)
+    for y, x in set(zip((ys // r).tolist(), (xs // r).tolist())): busy[max(0, y - 1) * r:(y + 2) * r, max(0, x - 1) * r:(x + 2) * r] = True
+    b = still[-1]
+    pg.walk("right", 0.5); c = pg.game()
+    pg.walk("left", 0.5); d = pg.game()
     top = max(diff(b, c), diff(c, d))
+    mv = min((px(b, c) & ~busy).mean(), (px(c, d) & ~busy).mean()) * 100
+    if OPT.v: say(f"    {pg.name}: 늘 움직이는 자리 {busy.mean() * 100:.1f}%, 걸어서 바뀐 자리 {mv:.2f}%")
     if top > 5:      # 사람 하나가 움직인 것치고 너무 많이 바뀜: 설명 창이나 장면이 넘어간 것이다. 설명 창이면 X 로 닫는다
         pg.tap("bX", gap=0.8)
         return False
-    return mv > max(0.25, idle * 2.5)
+    return mv > 0.1
 
 
 # ---------------------------------------------------------------- 회전·손가락
