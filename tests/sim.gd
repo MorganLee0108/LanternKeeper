@@ -1,6 +1,7 @@
 extends RefCounted
 ## 균형 시험. --test-sim boss <난이도> <횟수> [우두머리 id...] | novice <난이도> <횟수> [id...] | skills | order
 var main
+var eq := {}      # eq=haesol:ac_vigil 처럼 장신구를 바꿔 끼워 잰다
 const WP := {"haesol": "sw", "duri": "cl", "yeonhwa": "st", "gangmu": "sp"}
 const H4 := ["haesol", "duri", "yeonhwa", "gangmu"]
 # [적, 레벨, 동료 수, 장비 단계]. 레벨은 --test-story 의 진행 기록에 맞췄다
@@ -16,10 +17,12 @@ func party(ids: Array, lv: int, t: int) -> void:
 		if lv >= 20 and id == "yeonhwa": h.eq[0] = "st6"
 		if lv >= 22 and id == "haesol": h.eq[0] = "sw6"
 		if lv >= 12: h.eq[2] = {"haesol": "ac_luck", "duri": "ac_spd", "yeonhwa": "ac_mag", "gangmu": "ac_atk" if lv < 21 else "ac_wind"}[id]
+		if eq.has(id): h.eq[2] = eq[id]
 		h.hp = G.stat(h, "hp")
 		h.mp = G.stat(h, "mp")
 		G.party.append(h)
-	G.items = {"rice": 4, "tea": 2, "revive_i": 1} if lv < 8 else ({"dumpling": 5, "tea": 4, "revive_i": 2} if lv < 17 else {"feast": 6, "honey": 3, "revive_i": 3})
+	# 가방은 tests/ckpt 에 기록된 실제 진행에 맞춘다: 사당(레벨 8~9)까지는 주먹밥뿐이다
+	G.items = {"rice": 4, "tea": 2, "revive_i": 1} if lv < 9 else ({"dumpling": 5, "tea": 4, "revive_i": 2} if lv < 17 else {"feast": 6, "honey": 3, "revive_i": 3})
 
 func one(c: Array, pol: Dictionary, n: int, tag: String, detail := false) -> void:
 	var win := 0
@@ -96,7 +99,8 @@ func run(t: Node, a: Array) -> void:
 	var n := int(a[3])
 	var ids: Array = a.slice(4).filter(func(x): return x in DB.ENEMIES)
 	var pol := {}
-	for x in a.slice(4): if not x in DB.ENEMIES: pol[x] = 1
+	for x in a.slice(4): if x.begins_with("eq="): eq[x.get_slice(":", 0).substr(3)] = x.get_slice(":", 1)
+	for x in a.slice(4): if not x in DB.ENEMIES and not x.begins_with("eq="): pol[x.get_slice("=", 0)] = float(x.get_slice("=", 1)) if "=" in x else 1.0      # atk=1.1 처럼 배수를 줄 수 있다
 	if a[1] == "tune":
 		for c in BOSS: if ids.is_empty() or c[0] in ids:
 			for h in [1.0, 1.25, 1.5]: for k in [1.0, 1.2, 1.4, 1.6]:
@@ -104,5 +108,5 @@ func run(t: Node, a: Array) -> void:
 				p["tune"] = [h, k]
 				await one(c, p, n, "%s hp%.2f atk%.2f" % [c[0], h, k])
 		return
-	if a[1] == "novice": pol = {"novice": 1}
+	if a[1] == "novice": pol["novice"] = 1
 	for c in BOSS: if ids.is_empty() or c[0] in ids: await one(c, pol, n, "%s d%d %s" % [a[1], G.settings.diff, c[0]], "detail" in pol)

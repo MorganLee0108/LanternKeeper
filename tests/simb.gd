@@ -15,7 +15,7 @@ var cmp := 0
 var maxsig := 0.0
 var low := 1.0      # 전투 중 파티 평균 체력의 최저점
 var dmgby := {}
-var _in := false
+var _src := "regen"      # 지금 회복이 어디서 왔는가: 기술이나 도구의 이름, regen 은 재생
 
 ## pol.tune = [체력, 공격] : 우두머리 수치를 곱해 본다
 func setup(m, troop: Array, opt := {}) -> void:
@@ -25,6 +25,27 @@ func setup(m, troop: Array, opt := {}) -> void:
 			u.hp = roundi(u.hp * (pol.tune[0] if u.id == troop[0] else 1.0))
 			u.mhp = u.hp
 			for k in ["atk", "mag"]: u[k] = roundi(u[k] * pol.tune[1])
+
+## 손잡이(값=배수). hp·atk·sh: 우두머리의 체력·공격·방패, 회복 기술이나 도구의 이름(heal, warm_light, feast ...): 그 회복량
+func _add_enemy(id: String, mul: Array) -> Dictionary:
+	var u := super(id, mul)
+	var e: Dictionary = DB.ENEMIES[id]
+	if not (e.has("boss") or e.has("char") or e.has("elite")): return u
+	u.hp = roundi(u.hp * pol.get("hp", 1.0))
+	u.mhp = u.hp
+	u.dhp = float(u.hp)
+	for k in ["atk", "mag"]: u[k] = roundi(u[k] * pol.get("atk", 1.0))
+	for k in ["sh", "msh"]: u[k] = roundi(u[k] * pol.get("sh", 1.0))
+	return u
+
+## aoe·one: 적의 전체 공격과 한 명 공격의 세기, late·early: 우두머리 체력이 35% 아래일 때와 그 전의 세기
+func _raw(u: Dictionary, t: Dictionary, sk: Dictionary, boost: int) -> float:
+	var v := super(u, t, sk, boost)
+	if u.side == 0: return v
+	return v * pol.get("aoe" if sk.tgt == "all" else "one", 1.0) * pol.get("late" if u.hp < u.mhp * 0.35 else "early", 1.0)
+
+func _heal(t: Dictionary, n: int) -> void:
+	super(t, roundi(n * (pol.get(_src, 1.0) if t.side == 0 else 1.0)))
 
 func _order(roll := true) -> Array:
 	var a := super(roll)
@@ -58,7 +79,9 @@ func exec(u: Dictionary, act: Dictionary) -> void:
 	d[key] = d.get(key, 0) + 1
 	var before: int = stats.dmg
 	var hp := units.map(func(x): return x.hp)
+	_src = act.get("item", act.get("sk", ""))
 	await super(u, act)
+	_src = "regen"
 	var hs := units.filter(func(x): return x.side == 0)
 	low = minf(low, hs.reduce(func(s, x): return s + float(x.hp) / x.mhp, 0.0) / hs.size())
 	if u.side == 0: dmgby[u.id] = dmgby.get(u.id, 0) + stats.dmg - before

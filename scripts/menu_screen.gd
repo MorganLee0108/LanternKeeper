@@ -126,7 +126,7 @@ func _skills() -> void:
 			if h.mp < s.mp: return false
 			if not ts.any(func(t): return t.hp < G.stat(t, "hp")): return false
 			h.mp -= s.mp
-			for t in ts: t.hp = mini(G.stat(t, "hp"), t.hp + roundi(s.pow * (G.stat(h, "mag") * 1.15 + 12)))
+			for t in ts: t.hp = mini(G.stat(t, "hp"), t.hp + roundi(DB.FIELD_HEAL * s.pow * (G.stat(h, "mag") * 1.15 + 12)))
 			return true)
 
 func _items() -> void:

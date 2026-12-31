@@ -81,11 +81,13 @@ const HEROES := {
 
 # ---------------------------------------------------------------- 기술
 # kind: phys / mag / heal / buff ; tgt: one all ally allies self dead
+# 전투 중 회복은 한 번에 최대 체력의 30~45%쯤이다. 더 크면 우두머리전이 늘 가득 찬 체력으로 끝나 긴장이 사라진다 (tests/sim.gd 로 잰다)
+const FIELD_HEAL := 2.0      # 전투 밖(메뉴)에서는 기술 회복량이 두 배
 const SKILLS := {
 	"attack": {"name": "공격", "mp": 0, "kind": "phys", "elem": "weapon", "pow": 1.0, "tgt": "one", "fx": "slash1", "desc": "무기로 공격한다."},
 	# 해솔
 	"flash_cut": {"name": "섬광 베기", "mp": 4, "kind": "phys", "elem": "light", "pow": 1.45, "tgt": "one", "fx": "arc", "desc": "빛을 두른 검격. 적 하나에게 빛 피해."},
-	"warm_light": {"name": "온기", "mp": 5, "kind": "heal", "elem": "light", "pow": 1.5, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력을 회복한다."},
+	"warm_light": {"name": "온기", "mp": 5, "kind": "heal", "elem": "light", "pow": 1.5, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력 회복. 전투 밖에서는 두 배."},
 	"twin_cut": {"name": "쌍섬", "mp": 6, "kind": "phys", "elem": "slash", "pow": 0.85, "hits": 2, "tgt": "one", "fx": "cutx", "desc": "두 번 베어 약점을 연달아 찌른다."},
 	"light_wave": {"name": "등불의 파도", "mp": 10, "kind": "phys", "elem": "light", "pow": 1.25, "tgt": "all", "fx": "circle_o", "desc": "적 전체에게 빛 피해."},
 	"courage": {"name": "용기 북돋기", "mp": 9, "kind": "buff", "tgt": "allies", "fx": "aura", "add": {"atkup": 4}, "desc": "아군 전체의 공격력을 올린다."},
@@ -105,10 +107,10 @@ const SKILLS := {
 	# 연화
 	"ember": {"name": "불꽃 부적", "mp": 5, "kind": "mag", "elem": "fire", "pow": 1.5, "tgt": "one", "fx": "flam", "desc": "적 하나에게 불 피해."},
 	"frost": {"name": "서리 부적", "mp": 5, "kind": "mag", "elem": "ice", "pow": 1.5, "tgt": "one", "fx": "ice", "desc": "적 하나에게 얼음 피해."},
-	"heal": {"name": "아물림", "mp": 6, "kind": "heal", "elem": "light", "pow": 1.9, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력을 크게 회복한다."},
+	"heal": {"name": "아물림", "mp": 6, "kind": "heal", "elem": "light", "pow": 0.7, "tgt": "ally", "fx": "spark", "desc": "아군 하나의 체력 회복. 전투 밖에서는 두 배."},
 	"fire_field": {"name": "불바다", "mp": 12, "kind": "mag", "elem": "fire", "pow": 1.3, "tgt": "all", "fx": "explosion", "add": {"burn": 3}, "chance": 0.4, "desc": "적 전체에게 불 피해. 화상을 입힌다."},
-	"cleanse": {"name": "맑은 물", "mp": 6, "kind": "heal", "elem": "light", "pow": 0.9, "tgt": "ally", "fx": "water", "cure": true, "desc": "조금 회복하고 해로운 상태를 모두 없앤다."},
-	"heal_all": {"name": "단비", "mp": 15, "kind": "heal", "elem": "light", "pow": 1.35, "tgt": "allies", "fx": "water", "desc": "아군 전체의 체력을 회복한다."},
+	"cleanse": {"name": "맑은 물", "mp": 6, "kind": "heal", "elem": "light", "pow": 0.4, "tgt": "ally", "fx": "water", "cure": true, "desc": "조금 회복하고 해로운 상태를 모두 없앤다."},
+	"heal_all": {"name": "단비", "mp": 15, "kind": "heal", "elem": "light", "pow": 0.6, "tgt": "allies", "fx": "water", "desc": "아군 전체의 체력 회복. 전투 밖에서는 두 배."},
 	"ice_field": {"name": "눈보라", "mp": 14, "kind": "mag", "elem": "ice", "pow": 1.4, "tgt": "all", "fx": "iceb", "add": {"spddn": 3}, "chance": 0.6, "desc": "적 전체에게 얼음 피해. 속도를 늦춘다."},
 	"revive": {"name": "이름 부르기", "mp": 18, "kind": "heal", "elem": "light", "pow": 1.6, "tgt": "dead", "fx": "spirit", "desc": "쓰러진 동료를 일으킨다."},
 	"phoenix": {"name": "연꽃 불새", "mp": 24, "kind": "mag", "elem": "fire", "pow": 3.1, "tgt": "one", "fx": "explosion", "add": {"burn": 4}, "desc": "적 하나를 불태우는 비술."},
@@ -199,8 +201,8 @@ const OPP := {"atkup": "atkdn", "atkdn": "atkup", "defup": "defdn", "defdn": "de
 # type: use / weapon / armor / acc / key
 const ITEMS := {
 	"rice": {"name": "주먹밥", "type": "use", "icon": "Items/Food/Onigiri", "price": 20, "hp": 60, "tgt": "ally", "desc": "체력을 60 회복한다. 꼭꼭 뭉친 여울마을 쌀."},
-	"dumpling": {"name": "고기꼬치", "type": "use", "icon": "Items/Food/Yakitori", "price": 70, "hp": 160, "tgt": "ally", "desc": "체력을 160 회복한다."},
-	"feast": {"name": "잔치 국수", "type": "use", "icon": "Items/Food/Noodle", "price": 200, "hp": 380, "tgt": "ally", "desc": "체력을 380 회복한다."},
+	"dumpling": {"name": "고기꼬치", "type": "use", "icon": "Items/Food/Yakitori", "price": 40, "hp": 80, "tgt": "ally", "desc": "체력을 80 회복한다."},
+	"feast": {"name": "잔치 국수", "type": "use", "icon": "Items/Food/Noodle", "price": 100, "hp": 150, "tgt": "ally", "desc": "체력을 150 회복한다."},
 	"tea": {"name": "맑은 찻잎", "type": "use", "icon": "Items/Food/TeaLeaf", "price": 60, "mp": 25, "tgt": "ally", "desc": "기력을 25 회복한다."},
 	"honey": {"name": "산꿀", "type": "use", "icon": "Items/Food/Honey", "price": 180, "mp": 60, "tgt": "ally", "desc": "기력을 60 회복한다. 너구리가 사족을 못 쓴다."},
 	"antidote": {"name": "정화수", "type": "use", "icon": "Items/Potion/WaterPot", "price": 30, "cure": true, "tgt": "ally", "desc": "해로운 상태를 모두 없앤다."},
@@ -258,7 +260,7 @@ const ITEMS := {
 	# 탑의 보물 (상점에 없음)
 	"ac_vigil": {"name": "파수꾼의 등잔", "type": "acc", "bp": 1, "spd": 6, "icon": "Items/Equipment/Jewelry/PendantJewelPurple", "price": 0, "desc": "불씨 1개를 더 가진 채 시작한다. 속도 +6."},
 	"ac_oni": {"name": "도깨비 반지", "type": "acc", "crit": 0.12, "atk": 8, "icon": "Items/Equipment/Ring/RingSkullGold", "price": 0, "desc": "치명타 확률 +12%, 공격력 +8."},
-	"ac_veil": {"name": "안개 귀걸이", "type": "acc", "immune": ["poison", "burn", "stun", "blind"], "res": 8, "icon": "Items/Equipment/Jewelry/EarringPearlRedDouble", "price": 0, "desc": "독, 화상, 기절, 암흑을 모두 막는다."},
+	"ac_veil": {"name": "안개 귀걸이", "type": "acc", "immune": ["poison", "burn", "stun", "blind"], "res": 8, "icon": "Items/Equipment/Jewelry/EarringPearlRedDouble", "price": 0, "desc": "독, 화상, 기절, 암흑을 모두 막는다. 저항 +8."},
 	# 중요한 물건
 	"k_oil": {"name": "등유 항아리", "type": "key", "icon": "Items/Object/Pot", "desc": "등불제에 쓸 기름."},
 	"k_lamp": {"name": "길잡이등", "type": "key", "icon": "Ui/Skill_Icon/Spell/OrbFire", "desc": "꺼지지 않는 작은 등불. 안개를 헤친다."},
@@ -304,12 +306,12 @@ const ENEMIES := {
 	"mole": {"name": "땅굴 두더지", "spr": "Mole", "lv": 10, "m": [1.15, 1.05, 0.7, 1.2, 0.8, 0.7], "weak": ["volt", "light", "ice"], "sh": 4, "sk": {"attack": 2, "e_rock": 1, "e_sand": 1}, "drop": ["dumpling", 0.25]},
 	"eye": {"name": "벽화의 눈", "spr": "Eye2", "lv": 11, "m": [0.85, 0.8, 1.25, 0.8, 1.2, 1.1], "weak": ["pierce", "slash", "ice"], "sh": 3, "sk": {"e_fire": 2, "e_dark": 2}, "drop": ["tea", 0.3]},
 	"skull": {"name": "저주 해골", "spr": "Skull", "lv": 11, "m": [1.0, 1.1, 1.0, 1.1, 0.9, 1.0], "weak": ["light", "blunt"], "sh": 4, "sk": {"attack": 2, "e_dark": 1, "e_fire": 1}, "drop": ["bomb", 0.2]},
-	"reptile": {"name": "모래왕 도마뱀", "spr": "Reptile2", "lv": 13, "m": [5.5, 1.44, 1.12, 1.1, 0.9, 1.1], "weak": ["ice", "volt"], "sh": 6, "sk": {"attack": 2, "e_tackle": 2, "e_sand": 1, "e_roar": 1}, "drop": ["ac_spd", 1.0], "elite": true},
+	"reptile": {"name": "모래왕 도마뱀", "spr": "Reptile2", "lv": 13, "m": [7.4, 1.4, 1.08, 1.1, 0.9, 1.1], "weak": ["ice", "volt"], "sh": 6, "sk": {"attack": 2, "e_tackle": 2, "e_sand": 1, "e_roar": 1}, "drop": ["ac_spd", 1.0], "elite": true},
 	"bluebat": {"name": "눈박쥐", "spr": "BlueBat", "lv": 13, "m": [0.8, 1.0, 1.0, 0.8, 0.9, 1.5], "weak": ["volt", "fire", "pierce"], "sh": 3, "sk": {"attack": 2, "e_ice": 1}, "drop": ["tea", 0.25]},
 	"axolot": {"name": "빙어 도롱뇽", "spr": "AxolotBlue", "lv": 14, "m": [1.05, 0.9, 1.15, 0.9, 1.1, 1.0], "weak": ["fire", "volt"], "sh": 4, "sk": {"attack": 1, "e_ice": 2, "e_mend": 1}, "drop": ["icebomb", 0.2]},
 	"flam2": {"name": "푸른 도깨비불", "spr": "Flam2", "lv": 14, "m": [0.85, 0.8, 1.25, 0.8, 1.2, 1.2], "weak": ["fire", "dark"], "sh": 3, "sk": {"e_ice": 2, "e_freeze": 1, "e_dark": 1}, "drop": ["tea", 0.3]},
 	"slime3": {"name": "얼음 슬라임", "spr": "Slime3", "lv": 15, "m": [1.2, 1.0, 1.0, 1.25, 0.9, 0.6], "weak": ["fire", "pierce"], "sh": 5, "sk": {"attack": 2, "e_ice": 1, "e_harden": 1}, "drop": ["icebomb", 0.2]},
-	"bear": {"name": "설원의 폭군", "spr": "Beast2", "lv": 17, "m": [6.2, 1.5, 1.0, 1.15, 0.9, 0.9], "weak": ["fire", "pierce"], "sh": 7, "sk": {"attack": 2, "e_bite": 2, "e_quake": 2, "e_roar": 1}, "drop": ["ac_atk", 1.0], "elite": true},
+	"bear": {"name": "설원의 폭군", "spr": "Beast2", "lv": 17, "m": [6.4, 1.42, 0.95, 1.15, 0.9, 0.9], "hard": [1.2, 1.22], "weak": ["fire", "pierce"], "sh": 7, "sk": {"attack": 2, "e_bite": 2, "e_quake": 2, "e_roar": 1}, "drop": ["ac_atk", 1.0], "elite": true},
 	"flam": {"name": "불도깨비", "spr": "Flam", "lv": 17, "m": [0.9, 0.9, 1.2, 0.85, 1.1, 1.2], "weak": ["ice", "dark"], "sh": 4, "sk": {"attack": 1, "e_fire": 2, "e_fire_all": 1}, "drop": ["bomb", 0.3]},
 	"lavaoct": {"name": "용암 문어", "spr": "RedOctopus", "lv": 18, "m": [1.1, 1.0, 1.1, 1.0, 1.0, 0.8], "weak": ["ice", "volt", "slash"], "sh": 4, "sk": {"attack": 2, "e_fire": 2}, "drop": ["dumpling", 0.3]},
 	"cyclope": {"name": "외눈 광부", "spr": "Cyclope", "lv": 19, "m": [1.3, 1.15, 0.7, 1.15, 0.8, 0.7], "weak": ["pierce", "ice", "light"], "sh": 5, "sk": {"attack": 2, "e_rock": 2, "e_roar": 1}, "drop": ["feast", 0.15]},
@@ -319,25 +321,25 @@ const ENEMIES := {
 	"skullblue": {"name": "탑지기 해골", "spr": "SkullBlue", "lv": 23, "m": [1.05, 1.0, 1.15, 1.15, 1.1, 1.0], "weak": ["blunt", "light", "volt"], "sh": 5, "sk": {"attack": 1, "e_dark": 2, "e_dark_all": 1, "e_freeze": 1}, "drop": ["lightdust", 0.2]},
 	"eyedark": {"name": "지켜보는 눈", "spr": "Eye", "lv": 23, "m": [0.95, 0.8, 1.25, 0.9, 1.25, 1.2], "weak": ["pierce", "slash", "volt"], "sh": 4, "sk": {"e_volt": 2, "e_ice": 2, "e_mend": 1}, "drop": ["honey", 0.25]},
 	# 보스 : boss = 폴더, fw = 프레임 폭
-	"b_racoon": {"name": "왕초 너구리", "boss": "GiantRacoonGold", "fw": 60, "lv": 6, "m": [6.4, 1.3, 1.04, 0.95, 0.9, 1.0], "weak": ["slash", "light"], "sh": 5, "sk": {"attack": 3, "e_tackle": 2, "e_roar": 1},
-		"phase": [{"hp": 0.5, "say": "크르르... 너는... 누구더라...!", "sk": {"attack": 2, "e_tackle": 3, "e_quake": 2}}], "drop": ["dumpling", 1.0]},
-	"b_bamboo": {"name": "사당지기 대왕죽", "boss": "GiantBamboo", "fw": 62, "lv": 8, "m": [8.3, 1.3, 1.3, 1.0, 0.95, 0.85], "weak": ["slash", "fire", "volt"], "sh": 6, "sk": {"attack": 3, "e_poison": 2, "e_tackle": 2, "e_spore": 1},
+	"b_racoon": {"name": "왕초 너구리", "boss": "GiantRacoonGold", "fw": 60, "lv": 6, "m": [9, 1.7, 1.36, 0.95, 0.9, 1.0], "hard": [1.1, 1.1], "weak": ["slash", "light"], "sh": 5, "sk": {"attack": 3, "e_tackle": 2, "e_roar": 1},
+		"phase": [{"hp": 0.6, "say": "크르르... 너는... 누구더라...!", "sk": {"e_tackle": 2, "e_quake": 3}}], "drop": ["dumpling", 1.0]},
+	"b_bamboo": {"name": "사당지기 대왕죽", "boss": "GiantBamboo", "fw": 62, "lv": 8, "m": [9.5, 1.2, 1.2, 1.0, 0.95, 0.85], "hard": [1.16, 1.26], "weak": ["slash", "fire", "volt"], "sh": 6, "sk": {"attack": 3, "e_poison": 2, "e_tackle": 2, "e_spore": 1},
 		"phase": [{"hp": 0.55, "say": "뿌리가... 땅을 뒤흔든다!", "sk": {"attack": 1, "e_quake": 3, "e_spore": 2, "e_charge": 1}, "sh": 1}], "drop": ["ac_ember", 1.0]},
-	"b_cyclop": {"name": "모래 유적의 외눈", "boss": "DemonCyclop", "fw": 50, "lv": 13, "m": [9.0, 1.12, 1.12, 1.0, 0.95, 0.9], "hard": [1.2, 1.34], "weak": ["ice", "pierce", "volt"], "sh": 7, "sk": {"attack": 2, "e_rock": 3, "e_sand": 2, "e_fire": 1},
+	"b_cyclop": {"name": "모래 유적의 외눈", "boss": "DemonCyclop", "fw": 50, "lv": 13, "m": [9, 0.96, 0.96, 1.0, 0.95, 0.9], "hard": [1.14, 1.28], "weak": ["ice", "pierce", "volt"], "sh": 9, "sk": {"attack": 2, "e_rock": 3, "e_sand": 2, "e_fire": 1},
 		"phase": [{"hp": 0.5, "say": "외눈이 붉게 타오른다!", "sk": {"e_rock": 2, "e_fire_all": 2, "e_quake": 2}, "sh": 1}], "drop": ["ac_mag", 1.0]},
-	"b_gangmu": {"name": "등불의 수문장", "boss": "GiantBlueSamurai", "fw": 96, "lv": 14, "m": [12.2, 1.47, 1.12, 1.05, 0.9, 1.1], "hard": [1.3, 1.65], "weak": ["volt", "fire", "blunt"], "sh": 7, "sk": {"attack": 2, "e_slash": 3, "e_harden": 1},
-		"phase": [{"hp": 0.45, "say": "이 등불은... 두 번 다시 켜게 두지 않는다!", "sk": {"e_slash": 2, "e_slash_all": 3, "e_roar": 1}}], "drop": ["feast", 1.0]},
-	"b_ice": {"name": "서리어미", "boss": "GiantSlime", "fw": 62, "lv": 17, "m": [11.0, 1.2, 1.26, 1.1, 0.95, 0.8], "hard": [1.22, 1.45], "weak": ["fire", "pierce", "volt"], "sh": 8, "sk": {"attack": 2, "e_ice": 3, "e_ice_all": 2, "e_freeze": 1},
+	"b_gangmu": {"name": "등불의 수문장", "boss": "GiantBlueSamurai", "fw": 96, "lv": 14, "m": [16.2, 1.47, 1.12, 1.05, 0.9, 1.1], "hard": [1.24, 1.27], "weak": ["volt", "fire", "blunt"], "sh": 9, "sk": {"attack": 1, "e_slash": 3, "e_slash_all": 1, "e_harden": 1},
+		"phase": [{"hp": 0.45, "say": "이 등불은... 두 번 다시 켜게 두지 않는다!", "sk": {"e_slash": 2, "e_slash_all": 4, "e_roar": 1}}], "drop": ["feast", 1.0]},
+	"b_ice": {"name": "서리어미", "boss": "GiantSlime", "fw": 62, "lv": 17, "m": [11.5, 1.02, 1.07, 1.1, 0.95, 0.8], "hard": [1.2, 1.38], "weak": ["fire", "pierce", "volt"], "sh": 8, "sk": {"attack": 2, "e_ice": 3, "e_ice_all": 2, "e_freeze": 1},
 		"adds": ["slime3", "slime3"], "phase": [{"hp": 0.5, "say": "얼음이 갈라지며 새 몸이 돋아난다!", "sk": {"e_ice_all": 3, "e_freeze": 2, "e_heavy": 1, "e_harden": 1}, "sh": 1}], "drop": ["ac_def", 1.0]},
-	"b_redsam": {"name": "불가마 수호장", "boss": "GiantRedSamurai", "fw": 96, "lv": 20, "m": [11.4, 1.35, 1.22, 1.1, 0.95, 1.05], "hard": [1.18, 1.25], "weak": ["ice", "dark", "pierce"], "sh": 8, "sk": {"attack": 1, "e_slash": 3, "e_fire_all": 2, "e_roar": 1},
+	"b_redsam": {"name": "불가마 수호장", "boss": "GiantRedSamurai", "fw": 96, "lv": 20, "m": [12.5, 1.08, 0.98, 1.1, 0.95, 1.05], "hard": [1.2, 1.32], "weak": ["ice", "dark", "pierce"], "sh": 8, "sk": {"attack": 1, "e_slash": 3, "e_fire_all": 2, "e_roar": 1},
 		"phase": [{"hp": 0.5, "say": "쌍검이 용암처럼 달아오른다!", "sk": {"e_slash_all": 3, "e_fire_all": 2}, "sh": 1}], "drop": ["elixir", 1.0]},
-	"b_mask": {"name": "하얀 가면", "char": "NinjaMasked", "lv": 21, "m": [18.7, 1.49, 1.49, 1.0, 1.1, 1.4], "hard": [1.33, 1.55], "weak": ["light", "fire", "blunt"], "sh": 8, "sk": {"attack": 2, "e_slash": 2, "e_dark": 2, "e_erase": 1},
+	"b_mask": {"name": "하얀 가면", "char": "NinjaMasked", "lv": 21, "m": [22.4, 1.45, 1.45, 1.0, 1.1, 1.4], "hard": [1.3, 1.33], "weak": ["light", "fire", "blunt"], "sh": 8, "sk": {"attack": 2, "e_slash": 2, "e_dark": 2, "e_erase": 1},
 		"phase": [{"hp": 0.5, "say": "그 이름... 어디서 들었지...?", "sk": {"e_slash_all": 2, "e_dark_all": 2, "e_erase": 2, "e_roar": 1}, "sh": 1}], "drop": ["elixir", 1.0]},
-	"b_tengu": {"name": "망각의 파수꾼 텐구", "boss": "TenguRed", "fw": 82, "lv": 24, "m": [13.5, 1.43, 1.49, 1.05, 1.05, 1.3], "hard": [1.15, 1.2], "weak": ["pierce", "ice", "volt"], "sh": 9, "sk": {"attack": 1, "e_slash": 2, "e_volt": 2, "e_dark_all": 2, "e_roar": 1},
-		"phase": [{"hp": 0.5, "say": "돌아가라. 기억은 짐일 뿐이다!", "sk": {"e_slash_all": 3, "e_void": 1, "e_volt": 2}, "sh": 1}], "drop": ["elixir", 1.0]},
-	"b_mumyeong": {"name": "무명", "boss": "GiantSpirit", "fw": 50, "lv": 25, "m": [15.8, 1.1, 1.26, 1.05, 1.1, 1.1], "hard": [1.17, 1.19], "weak": ["light", "fire", "slash"], "sh": 9, "sk": {"attack": 1, "e_dark": 2, "e_erase": 2, "e_dark_all": 2},
+	"b_tengu": {"name": "망각의 파수꾼 텐구", "boss": "TenguRed", "fw": 82, "lv": 24, "m": [15.5, 1.3, 1.35, 1.05, 1.05, 1.3], "hard": [1.15, 1.18], "weak": ["pierce", "ice", "volt"], "sh": 9, "sk": {"attack": 1, "e_slash": 2, "e_volt": 2, "e_dark_all": 1, "e_roar": 1},
+		"phase": [{"hp": 0.5, "say": "돌아가라. 기억은 짐일 뿐이다!", "sk": {"e_slash_all": 2, "e_void": 1, "e_volt": 2, "e_slash": 1}, "sh": 1}], "drop": ["elixir", 1.0]},
+	"b_mumyeong": {"name": "무명", "boss": "GiantSpirit", "fw": 50, "lv": 25, "m": [16.6, 0.88, 1.01, 1.05, 1.1, 1.1], "hard": [1.17, 1.28], "weak": ["light", "fire", "slash"], "sh": 9, "sk": {"attack": 1, "e_dark": 2, "e_erase": 2, "e_dark_all": 2},
 		"phase": [{"hp": 0.66, "say": "내 이름을 태운 불이 너희의 저녁상을 비췄다.", "sk": {"e_erase": 2, "e_void": 2, "e_ice_all": 2, "e_mend": 1}, "sh": 1, "weak": ["light", "volt", "pierce"]}, {"hp": 0.33, "say": "부르지 마라... 이제 와서, 부르지 마라!", "sk": {"e_void": 3, "e_erase": 2, "e_charge": 1}, "sh": 1, "weak": ["light", "fire", "blunt"]}], "drop": ["elixir", 1.0]},
-	"b_flame": {"name": "첫 불씨", "boss": "GiantFlam", "fw": 50, "lv": 27, "m": [15.5, 1.08, 1.22, 1.05, 1.1, 1.15], "hard": [1.27, 1.38], "weak": ["ice", "dark", "light"], "sh": 10, "sk": {"e_devour": 2, "e_fire": 2, "e_fire_all": 2, "attack": 1},
+	"b_flame": {"name": "첫 불씨", "boss": "GiantFlam", "fw": 50, "lv": 27, "m": [15.5, 0.9, 1.02, 1.05, 1.1, 1.15], "hard": [1.27, 1.38], "weak": ["ice", "dark", "light"], "sh": 10, "sk": {"e_devour": 2, "e_fire": 2, "e_fire_all": 2, "attack": 1},
 		"phase": [{"hp": 0.7, "say": "배고프다. 이름을. 더 많은 이름을.", "sk": {"e_inferno": 2, "e_devour": 2, "e_roar": 1, "e_fire_all": 1}, "sh": 1, "weak": ["ice", "blunt", "pierce"]}, {"hp": 0.35, "say": "내가 꺼지면 너희는 영원히 밤이다!", "sk": {"e_inferno": 3, "e_devour": 2, "e_charge": 1}, "sh": 1, "weak": ["dark", "light", "volt"]}], "drop": ["elixir", 1.0]},
 }
 

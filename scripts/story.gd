@@ -917,6 +917,7 @@ func ev_mask_boss(_e) -> void:
 	G.heal_all()
 	m.load_map("fogtown")
 	m.world.place(m.world.mark("Z") + Vector2(24, 20), 0)
+	m.resume_music()
 	await m.fade_in(1.0)
 	await s("duri", "으으... 다들 살아 있어? 여긴... 여울마을?")
 	m.dialog.mood("haesol", "")

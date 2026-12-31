@@ -226,7 +226,7 @@ func _tick(u: Dictionary) -> void:
 			var d := maxi(1, roundi(u.mhp * (0.06 if u.mhp < 900 or u.side == 0 else 0.018)))
 			_hurt(u, d, DB.STATUS[s][1])
 			await wait(0.3)
-	if u.st.has("regen") and u.hp > 0: _heal(u, maxi(1, roundi(u.mhp * 0.07)))
+	if u.st.has("regen") and u.hp > 0: _heal(u, maxi(1, roundi(u.mhp * 0.04)))
 	for s in u.st.keys():
 		if s == "stun": continue
 		u.st[s] -= 1

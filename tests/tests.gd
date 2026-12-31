@@ -316,6 +316,7 @@ func ev(n: String, k := "") -> void:
 	var e = null
 	if k != "": e = main.world.find_ent(k)
 	await main.run_event(n, e)
+	if main.world and Snd.cur == "": bad("no music after event %s on %s" % [n, G.map_id])      # 끈 음악을 다시 켜지 않은 곳
 
 func rest() -> void:
 	G.heal_all()
